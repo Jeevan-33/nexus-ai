@@ -7,8 +7,8 @@ line-length = 100
 select = ["E", "F", "I", "UP", "B", "S"]
 
 [tool.ruff.lint.per-file-ignores]
-# pytest relies on assert
-"tests/**" = ["S101"]
+# pytest relies on assert; test passwords are made up and test SQL uses fixed table names
+"tests/**" = ["S101", "S105", "S106", "S608"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

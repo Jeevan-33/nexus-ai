@@ -6,6 +6,8 @@ WORKDIR /srv/backend
 COPY requirements.txt .
 RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 COPY --chown=nexus:nexus app ./app
+COPY --chown=nexus:nexus migrations ./migrations
+COPY --chown=nexus:nexus alembic.ini .
 USER nexus
 # Inside the container it listens on all interfaces; compose publishes to 127.0.0.1 only
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8010", "--reload"]
+CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8010", "--reload"]

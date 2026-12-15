@@ -1,4 +1,5 @@
-# Local development only. Start with: docker compose up --build --watch
+# Local development only. Secrets come from backend/.env (made by scripts/tasks.py setup):
+#   docker compose --env-file backend/.env up --build --watch
 name: nexus-ai
 
 x-hardening: &hardening
@@ -6,11 +7,53 @@ x-hardening: &hardening
   security_opt: ["no-new-privileges:true"]
 
 services:
+  db:
+    image: postgres:18.7
+    cap_drop: [ALL]
+    # The image starts as root and drops to the postgres user
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_PASSWORD: ${NEXUS_DB_SUPERUSER_PASSWORD:?run scripts/tasks.py setup}
+      NEXUS_DB_MIGRATOR_PASSWORD: ${NEXUS_DB_MIGRATOR_PASSWORD:?}
+      NEXUS_DB_APP_PASSWORD: ${NEXUS_DB_APP_PASSWORD:?}
+      NEXUS_DB_AUTH_PASSWORD: ${NEXUS_DB_AUTH_PASSWORD:?}
+    # 5433 on this machine, because 5432 is often taken
+    ports: ["127.0.0.1:${NEXUS_DB_PORT:-5433}:5432"]
+    volumes:
+      - nexus-db:/var/lib/postgresql
+      - ./docker/db-init:/docker-entrypoint-initdb.d:ro
+    mem_limit: 512m
+    healthcheck:
+      # Over TCP, so it is not satisfied by the temporary server used during first setup
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "nexus"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *hardening
+    build: { context: ./backend }
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      NEXUS_DB_HOST: db
+      NEXUS_DB_PORT: "5432"
+      NEXUS_DB_MIGRATOR_PASSWORD: ${NEXUS_DB_MIGRATOR_PASSWORD:?}
+    depends_on:
+      db: { condition: service_healthy }
+
   backend:
     <<: *hardening
     build: { context: ./backend }
     environment:
       NEXUS_ENVIRONMENT: development
+      NEXUS_DB_HOST: db
+      NEXUS_DB_PORT: "5432"
+      NEXUS_DB_APP_PASSWORD: ${NEXUS_DB_APP_PASSWORD:?}
+      NEXUS_DB_AUTH_PASSWORD: ${NEXUS_DB_AUTH_PASSWORD:?}
+      NEXUS_JWT_SECRET: ${NEXUS_JWT_SECRET:?}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
     ports: ["127.0.0.1:8010:8010"]
     mem_limit: 256m
     healthcheck:
@@ -40,3 +83,6 @@ services:
       watch:
         - { action: sync, path: ./frontend/src, target: /srv/frontend/src }
         - { action: rebuild, path: ./frontend/package-lock.json }
+
+volumes:
+  nexus-db:

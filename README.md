@@ -2,11 +2,11 @@
 
 Autonomous Business Intelligence and Operations Platform.
 
-**Status:** Phase 1 (development foundation). A landing page and a health check run locally. There are no accounts, database or AI features yet.
+**Status:** Phase 3 (database and authentication). The API has accounts, sign-in, three roles, organization isolation and an audit log, on PostgreSQL. The web page is still a placeholder, and there are no AI features yet.
 
 ## Quick start
 
-Needs Python 3.12, Node.js 24 and Git. Docker is needed for the security scans and the commit hook.
+Needs Python 3.12, Node.js 24, Git and Docker (for PostgreSQL, the security scans and the commit hook).
 
 ```powershell
 py -3.12 scripts/tasks.py setup

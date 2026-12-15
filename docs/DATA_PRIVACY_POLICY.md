@@ -18,7 +18,7 @@ Status: **draft for design purposes.** It is not legal advice and not a public p
 | Suppliers | Business name, lead time | Reordering | No personal contacts in MVP |
 | Documents | Contracts, policies (from Phase 7) | Question answering | Users are told what not to upload |
 | AI activity | Conversations, tool calls, timings | Features and reliability | Metrics stored without prompt text |
-| Security records | Audit and access logs, IP address | Security | Restricted access |
+| Security records | Audit and access logs, IP address, browser identification | Security | Restricted access |
 
 Employee records are not collected beyond user accounts.
 
@@ -49,7 +49,7 @@ Retention is enforced by a scheduled job under the maintenance role and tested.
 ## Deletion
 
 - **Dataset or document:** rows, chunks, embeddings and files are removed, and derived forecasts and reports are removed or marked stale.
-- **Organization:** the Owner re-authenticates, then a 7-day cancellable grace period, then tenant data, files and checkpoints are purged. User accounts with no other organization are deleted. Minimal audit records remain for up to 180 days.
+- **Organization:** the Admin re-authenticates, then a 7-day cancellable grace period, then tenant data, files and checkpoints are purged. User accounts with no other organization are deleted. Minimal audit records remain for up to 180 days.
 - **Backups** are not edited. Deleted data disappears as they expire. A [deletion ledger](SECURITY_ARCHITECTURE.md#9-deletion-and-backup-restoration) stored separately re-applies deletions after any restore.
 - Physical erasure on modern SSDs and cloud storage cannot be guaranteed by the application. Encryption at rest covers that gap.
 

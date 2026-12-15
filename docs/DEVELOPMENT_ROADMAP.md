@@ -1,11 +1,12 @@
 # Development Roadmap
 
-Each phase ends with tests, manual verification, documentation, a commit and your approval. No phase starts without it. Security is built into each phase, not added at the end.
+Each phase ends with tests, manual verification, documentation and your approval. You push after every two phases. No phase starts without it. Security is built into each phase, not added at the end.
 
 ```mermaid
 flowchart TD
     P0["Phase 0: Planning"] --> P1["Phase 1: Development foundation"]
-    P1 --> P2A["Phase 2a: Database and tenant isolation"]
+    P1 --> P2["Phase 2: Backend foundation"]
+    P2 --> P2A["Phase 2a: Database and tenant isolation"]
     P2A --> P2B["Phase 2b: Authentication, roles and MFA"]
     P2B --> P3["Phase 3: Data ingestion and synthetic dataset generator"]
     P3 --> P4["Phase 4: Analytics dashboard"]
@@ -24,8 +25,9 @@ flowchart TD
 |---|---|---|---|---|
 | 0 | Planning | These documents | Threat model, security design | You approve |
 | 1 | Development foundation | Git repo (private), FastAPI health endpoint, React shell, Docker for development, lint, tests, CI, pinned versions | `.gitignore`, secret, dependency and static scanning, localhost-only ports (ST-17, 25, 32) | One documented set of commands runs everything and checks pass |
-| 2a | Database and tenant isolation | PostgreSQL in Docker, migrations, database roles, organizations and settings, users, memberships, products, suppliers, audit and security event tables | Row-Level Security, tenant context, localhost-only database port (ST-08, 09, 11, 26) | Isolation proven at database level |
-| 2b | Authentication, roles and MFA | Registration, login, sessions, roles, organization settings, audit log view | Argon2id, token rotation, TOTP, rate limits (ST-01 to 07, 18, 23) | A user cannot read or exceed another's rights |
+| 2 | Backend foundation | `/api/v1`, error format, request validation, JSON logs, request IDs, CORS, readiness, API docs | Errors and logs reveal no input or internals, body size limit, exact CORS origins | Valid, invalid and wrong-method requests are tested |
+| 2a | Database and tenant isolation (done, in your "Phase 3") | PostgreSQL in Docker, migrations, database roles, organizations and settings, users, memberships, products, suppliers, audit and security event tables | Row-Level Security, tenant context, localhost-only database port (ST-08, 09, 11, 26) | Isolation proven at database level |
+| 2b | Authentication and roles (done, in your "Phase 3"; MFA not built) | Registration, login, sessions, roles, organization settings, audit log view | Argon2id, token rotation, TOTP, rate limits (ST-01 to 07, 18, 23) | A user cannot read or exceed another's rights |
 | 3 | Data ingestion and synthetic dataset generator | CSV upload, mapping, validation, supplier management, synthetic generator | Upload defences, file isolation, retention command, deletion ledger writes (ST-10, 12, 15, 16) | Bad files import nothing and explain why |
 | 4 | Analytics dashboard | Analytics queries and charts, INR and date formatting | Isolation and role tests on every new endpoint | Totals match hand-checked values |
 | 5 | Reports and first LLM integration | Reports with an LLM summary, AI call metrics | Ollama boundary, output sanitizing (ST-20, 21) | Report works with Ollama on and off |

@@ -9,7 +9,22 @@ Status: **only the Phase 1 checks have run**, locally on 2026-12-14. CI has not 
 | ST-32 | Passed, with unit tests. It matches email addresses, Indian mobile numbers, PAN and data file types, not names or postal addresses |
 | Ports | Both dev servers and containers listen on `127.0.0.1` only. Database and Ollama are not part of the app yet |
 
-No other test has been written or run. "Phase" is when each test is first written. After that it runs in CI on every change.
+Phase 2 added automated tests, run locally on 2026-12-15: errors, logs and readiness reveal no input or internals, oversized bodies get 413, unlisted origins and hosts are refused, and API docs are off in production. These cover only what exists. ST-16 and ST-18 are not complete until uploads, login and AI exist.
+
+Phase 3, run locally on 2026-12-15 against PostgreSQL 18:
+
+| Test | Result |
+|---|---|
+| ST-01, 03, 04, 05, 08, 11 | Passed |
+| ST-02 | Passed for login. Limits are tested per account and address |
+| ST-06, 07 | Passed for the resources that exist: organization, members, suppliers, sessions, audit log |
+| ST-09, 26 | Passed for the tables and roles that exist |
+| ST-18 | Passed for registration and login. Upload and AI do not exist yet |
+| ST-23 | Passed for account, member, organization and supplier changes |
+
+As a check on the tests themselves, four protections were broken one at a time (a tenant policy, a role check, token expiry, refresh reuse detection) and each was caught.
+
+No other numbered test has been written or run. "Phase" is when each test is first written. After that it runs in CI on every change.
 
 ## Ground rules
 

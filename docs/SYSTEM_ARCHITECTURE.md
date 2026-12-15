@@ -174,14 +174,14 @@ flowchart TD
     DOC --> G
     G -->|read| SVC["Services"]
     G -->|sensitive| AP["Approval request<br/>graph pauses"]
-    AP -->|approved by Owner or Manager| EX["Execute stored payload once"]
+    AP -->|approved by Admin or Analyst| EX["Execute stored payload once"]
 ```
 
 The specialists share one local model and run one at a time. Each gets only its own tools. The document assistant, which reads the riskiest text, has no tool that changes anything.
 
 ```mermaid
 sequenceDiagram
-    actor U as Owner or Manager
+    actor U as Admin or Analyst
     participant A as API
     participant G as LangGraph
     participant D as PostgreSQL

@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -17,6 +18,16 @@ PYTHON_VERSION = (3, 12)
 NODE_MAJOR = "24"
 GITLEAKS_IMAGE = "ghcr.io/gitleaks/gitleaks:v8.30.1"
 SEMGREP_IMAGE = "semgrep/semgrep:1.189.0"
+
+ENV_FILE = BACKEND / ".env"
+# Generated on each machine, never committed
+SECRETS = (
+    "NEXUS_JWT_SECRET",
+    "NEXUS_DB_SUPERUSER_PASSWORD",
+    "NEXUS_DB_MIGRATOR_PASSWORD",
+    "NEXUS_DB_APP_PASSWORD",
+    "NEXUS_DB_AUTH_PASSWORD",
+)
 
 
 def tool(name: str) -> str:
@@ -44,6 +55,39 @@ def require(ok: bool) -> None:
         sys.exit(1)
 
 
+def ensure_env() -> None:
+    """Create backend/.env and add any secret it lacks. Existing values are kept."""
+    if not ENV_FILE.exists():
+        shutil.copyfile(BACKEND / ".env.example", ENV_FILE)
+        print("Created backend/.env from the example")
+    text = ENV_FILE.read_text(encoding="utf-8")
+    present = {line.split("=")[0].strip() for line in text.splitlines()}
+    missing = [name for name in SECRETS if name not in present]
+    if missing:
+        lines = "".join(f"{name}={secrets.token_urlsafe(32)}\n" for name in missing)
+        separator = "" if text.endswith("\n") else "\n"
+        with ENV_FILE.open("a", encoding="utf-8") as file:
+            file.write(separator + lines)
+        print(f"Added to backend/.env: {', '.join(missing)}")
+
+
+def db() -> None:
+    """Start PostgreSQL on 127.0.0.1 and wait until it is ready."""
+    ensure_env()
+    compose = [tool("docker"), "compose", "--env-file", ENV_FILE]
+    require(run([*compose, "up", "-d", "--wait", "db"]))
+
+
+def migrate() -> None:
+    """Bring the database schema up to date."""
+    require(run([venv_python(), "-m", "alembic", "upgrade", "head"], BACKEND))
+
+
+def smoke() -> None:
+    """Walk through sign-in, roles and tenant isolation against a running backend."""
+    require(run([sys.executable, "scripts/smoke_auth.py"]))
+
+
 def setup() -> None:
     if sys.version_info[:2] != PYTHON_VERSION:
         sys.exit("Use Python 3.12 (on Windows: py -3.12 scripts/tasks.py setup)")
@@ -58,15 +102,14 @@ def setup() -> None:
     require(run([*pip_install, "-r", "requirements-dev.txt"], BACKEND))
     require(run([tool("npm"), "ci"], FRONTEND))
 
-    env_file = BACKEND / ".env"
-    if not env_file.exists():
-        shutil.copyfile(BACKEND / ".env.example", env_file)
-        print("Created backend/.env from the example")
+    ensure_env()
     require(run([tool("git"), "config", "core.hooksPath", ".githooks"]))
 
 
 def backend() -> None:
-    command = [venv_python(), "-m", "uvicorn", "app.main:app", "--reload"]
+    db()
+    migrate()
+    command = [venv_python(), "-m", "uvicorn", "app.main:create_app", "--factory", "--reload"]
     run([*command, "--host", "127.0.0.1", "--port", "8010"], BACKEND)
 
 
@@ -76,6 +119,7 @@ def frontend() -> None:
 
 def check() -> None:
     python, npm = venv_python(), tool("npm")
+    db()  # the backend tests use a real PostgreSQL
     steps = [
         ([python, "-m", "ruff", "check", ".", "../scripts"], BACKEND),
         ([python, "-m", "ruff", "format", "--check", ".", "../scripts"], BACKEND),
@@ -132,7 +176,10 @@ def lock() -> None:
     require(run([*compile_, *dev], BACKEND))
 
 
-COMMANDS = {f.__name__: f for f in (setup, backend, frontend, check, audit, scan, precommit, lock)}
+COMMANDS = {
+    f.__name__: f
+    for f in (setup, db, migrate, backend, frontend, smoke, check, audit, scan, precommit, lock)
+}
 
 
 if __name__ == "__main__":

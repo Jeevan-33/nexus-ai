@@ -17,8 +17,8 @@ Target customer: small and medium-sized **retail** businesses. Distribution busi
 | FR-7 | Forecast demand per product and show accuracy against a simple baseline | MVP |
 | FR-8 | Suggest reorders from forecast, stock on hand and supplier lead time | MVP |
 | FR-9 | Manage suppliers and link them to products | MVP |
-| FR-10 | Roles (Owner, Manager, Viewer) enforced by the backend | MVP |
-| FR-11 | MFA for Owners and Managers, audit log | MVP |
+| FR-10 | Roles (Admin, Analyst, Viewer) enforced by the backend | MVP |
+| FR-11 | MFA for Admins and Analysts, audit log | MVP |
 | FR-12 | Upload documents (PDF, TXT, Markdown) and ask questions with citations | V1 (Phase 7) |
 | FR-13 | Multi-agent assistant: a coordinator and specialist agents using approved tools | V1 (Phase 8) |
 | FR-14 | Human approval before an agent performs a sensitive action | V1 (Phase 8) |

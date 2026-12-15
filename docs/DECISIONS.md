@@ -9,7 +9,7 @@
 | D-01 | Modular monolith | Simple to run and debug | Microservices: independent scaling, much more complexity | Confirmed |
 | D-02 | One repository for backend and frontend | Changes to both land in one commit | Separate repos: more coordination | Proposed |
 | D-03 | Shared tables with `organization_id`, backend authorization **and** Row-Level Security | Two independent enforcement layers | Database per customer: stronger isolation, harder to operate | Confirmed |
-| D-04 | **Changed:** 10-minute opaque access token plus rotating refresh cookie | Meets the short-lived token requirement and stays instantly revocable | JWT: self-contained, but needs signing keys and revocation workarounds | Proposed |
+| D-04 | **Changed in Phase 3:** 10-minute JWT access token plus rotating refresh cookie, with the session checked on every request | You asked for JWT. The session check keeps logout and role changes immediate | Opaque tokens: no signing key. JWT without a session check: no database read, but revocation waits for expiry | Confirmed |
 | D-05 | Code calculates, LLM explains | Numbers stay correct and testable | LLM-written SQL: flexible, can be wrong or unsafe | Confirmed |
 | D-06 | Agents use a fixed list of tools behind one gateway | Limits what a manipulated model can do | Free code execution: powerful and dangerous | Proposed |
 | D-07 | pgvector inside PostgreSQL | One database, same RLS for vectors | Vector database: scales further, separate access control | Proposed |
@@ -30,8 +30,8 @@
 | Retail or distribution | Retail first | Your decision |
 | Long-lived server session cookie | Short-lived access token + rotating refresh token | Security addendum |
 | RLS an optional later layer | RLS required from phase 2a, with separate database roles | Your decision |
-| Roles owner and member, in V1 | Owner, Manager, Viewer, in MVP | RBAC requirement |
-| No MFA | TOTP for Owners and Managers | Security addendum |
+| Roles owner and member, in V1 | Admin, Analyst, Viewer, in MVP | RBAC requirement |
+| No MFA | TOTP for Admins and Analysts | Security addendum |
 | One analyst agent | Coordinator with specialists | You asked for multi-agent in phase 8 |
 | Approvals in phase 9 | Approvals arrive with agents in phase 8, automation in 9 | An agent must never exist without the control |
 | Original files kept | Deleted after 7 days | Privacy by design |
@@ -41,11 +41,13 @@
 
 ## Security decisions needing your approval
 
+Your Phase 3 brief settled A-1 (JWT, see D-04) and A-2 (Admin, Analyst, Viewer). A-3 (MFA) was not in the brief and is still open. A-17 changed: basic member management was built in Phase 3 so that the roles can be used. A-12 is built.
+
 | ID | Decision | Recommendation | Alternative |
 |---|---|---|---|
 | A-1 | Token design and lifetimes (10 min, 7 days idle, 30 days maximum) | Approve, opaque tokens | JWT |
 | A-2 | Roles and the permission table | Approve | Add more roles |
-| A-3 | MFA | TOTP in phase 2b, mandatory for Owners and Managers before real data | Passkeys: stronger, more work |
+| A-3 | MFA | TOTP in phase 2b, mandatory for Admins and Analysts before real data | Passkeys: stronger, more work |
 | A-4 | Retention periods | As in the privacy policy | Longer or shorter |
 | A-5 | Customer data | Codes only | Store contact details |
 | A-8 | No external AI providers, Ollama cloud disabled | Approve | Hosted model with a data agreement |
@@ -56,8 +58,8 @@
 | A-13 | Worker access to the job queue | Column-limited grants | `SECURITY DEFINER` claim function: tighter, harder to test |
 | A-14 | Audit data: source IP on sensitive actions, kept 1 year, at most 180 days after organization deletion | Approve, confirm with a lawyer | Delete at once, or keep the full year |
 | A-15 | Deletion ledger in separate append-only storage, kept 1 year | Approve | A key per organization destroyed on deletion: stronger, key management needed |
-| A-16 | Conversations visible only to their creator. Approval records kept 1 year, pending ones expire in 7 days | Approve | Owner can read all conversations |
-| A-17 | When to build member management | Phase 11, so until then each MVP organization has one Owner | Phase 2b: roles usable in the MVP, but a larger phase and an invitation method without email |
+| A-16 | Conversations visible only to their creator. Approval records kept 1 year, pending ones expire in 7 days | Approve | Admin can read all conversations |
+| A-17 | When to build member management | Phase 11, so until then each MVP organization has one Admin | Phase 2b: roles usable in the MVP, but a larger phase and an invitation method without email |
 | A-18 | Static analysis while private | Semgrep Community Edition and Ruff | Paid GitHub Code Security for CodeQL |
 
 A-6 is replaced by A-12. A-7 (when to publish) is settled by D-15.

@@ -1,34 +1,34 @@
 import pytest
-from fastapi.testclient import TestClient
+from conftest import MakeClient
 
-from app.core.config import Settings
-from app.main import create_app
-
-
-def make_client(environment: str = "production", host: str = "localhost") -> TestClient:
-    settings = Settings(_env_file=None, environment=environment)
-    return TestClient(create_app(settings), base_url=f"http://{host}")
+from app.api.dependencies import get_readiness_checks
 
 
 @pytest.mark.parametrize(("path", "status"), [("/health", "ok"), ("/health/ready", "ready")])
-def test_health_endpoints(path: str, status: str) -> None:
+def test_health_endpoints(make_client: MakeClient, path: str, status: str) -> None:
     response = make_client().get(path)
 
     assert response.status_code == 200
     assert response.json() == {"status": status}
 
 
-def test_unknown_host_is_refused() -> None:
+def broken() -> bool:
+    raise ConnectionError("password=hunter2")
+
+
+@pytest.mark.parametrize("check", [lambda: False, broken])
+def test_not_ready_reveals_nothing(make_client: MakeClient, log_entries, check) -> None:
+    client = make_client()
+    client.app.dependency_overrides[get_readiness_checks] = lambda: {"database": check}
+
+    response = client.get("/health/ready")
+
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "service_unavailable"
+    assert "database" not in response.text
+    assert any(entry.get("failed_checks") == ["database"] for entry in log_entries)
+    assert "hunter2" not in str(log_entries)
+
+
+def test_unknown_host_is_refused(make_client: MakeClient) -> None:
     assert make_client(host="evil.example.com").get("/health").status_code == 400
-
-
-def test_api_docs_are_off_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("NEXUS_ENVIRONMENT", raising=False)
-    client = TestClient(create_app(Settings(_env_file=None)), base_url="http://localhost")
-
-    assert client.get("/docs").status_code == 404
-    assert client.get("/openapi.json").status_code == 404
-
-
-def test_api_docs_are_on_in_development() -> None:
-    assert make_client("development").get("/docs").status_code == 200

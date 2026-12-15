@@ -1,6 +1,6 @@
 # Security Architecture
 
-Status: **mostly design**. Phase 1 added only repository checks, secret and dependency scanning, host header checking and localhost-only ports. A control counts only after its test in [SECURITY_TEST_PLAN.md](SECURITY_TEST_PLAN.md) has run and passed.
+Status: **mostly design**. Phase 1 added repository checks, secret and dependency scanning, host header checking and localhost-only ports. Phase 2 added request validation, a body size limit, errors that reveal no internals, an exact CORS allowlist and logs without request content. Phase 3 added authentication, roles, Row-Level Security and audit records. MFA and re-authentication are not built. A control counts only after its test in [SECURITY_TEST_PLAN.md](SECURITY_TEST_PLAN.md) has run and passed.
 
 Related: [threat model](THREAT_MODEL.md), [privacy policy](DATA_PRIVACY_POLICY.md), [test plan](SECURITY_TEST_PLAN.md).
 
@@ -53,24 +53,24 @@ The LLM sits **outside** the trust boundary in one important sense: whatever it 
 | Item | Design |
 |---|---|
 | Password hashing | Argon2id. At least 19 MiB memory, 2 iterations, parallelism 1 (OWASP minimum). Tuned upward after measuring |
-| Password rules | Minimum 12 characters, common passwords rejected, no forced periodic change |
-| Access token | Random opaque string, 10 minutes, kept only in browser memory, sent as `Authorization: Bearer` |
+| Password rules | 12 to 128 characters, no forced periodic change. A short built-in list of common passwords is rejected, which is not a full breached-password check |
+| Access token | Signed JWT (HS256), 10 minutes, carrying only user ID, session ID, issuer, audience and times. The client keeps it in memory and sends it as `Authorization: Bearer` |
 | Refresh token | Random opaque string in an HttpOnly, Secure, SameSite=Strict cookie limited to `/api/v1/auth`. 7 days idle, 30 days maximum |
-| Storage | Only hashes of tokens are stored |
+| Storage | Only hashes of refresh and CSRF tokens are stored. Access tokens are not stored |
 | Rotation | Every refresh issues a new token and retires the old one |
 | Reuse detection | A retired refresh token used again revokes the whole session (someone copied it) |
 | Revocation | Every request checks the session is still active, so revocation is immediate |
 | CSRF | Refresh and logout use a cookie, so they also require an `Origin` check and an `X-CSRF-Token` header matching a readable CSRF cookie and the hash stored on the session |
 | Login with MFA | The password step returns a 5-minute challenge; the code step creates the session |
-| MFA | TOTP authenticator app with one-time recovery codes. Required for Owners and Managers before real data is used |
+| MFA | TOTP authenticator app with one-time recovery codes. Required for Admins and Analysts before real data is used |
 | Sensitive actions | Changing roles, disabling MFA, deleting data or the organization require password and MFA again |
 | Brute force | Limits per account and per IP with growing delays (no permanent lockout, which an attacker could abuse). Same message for unknown email and wrong password |
 
-**Why opaque tokens instead of JWT:** we look up the session on every request anyway to check roles and revocation, so a signed token would add a signing key to protect and save nothing.
+**JWT with a session check:** the signature shows the token is ours and unaltered. The session, user and membership are still read on every request, so logout, removal and role changes apply at once. The cost is a signing key to protect (`NEXUS_JWT_SECRET`, at least 32 characters) and a database read per request. Changing the key invalidates all access tokens; refresh then issues new ones.
 
 ## 4. Authorization (role-based access control)
 
-| Action | Owner | Manager | Viewer |
+| Action | Admin | Analyst | Viewer |
 |---|---|---|---|
 | View dashboards, reports, forecasts, datasets, suppliers, document list | yes | yes | yes |
 | Upload data and documents, manage suppliers, run forecasts, create reports | yes | yes | no |
@@ -145,7 +145,7 @@ The `jobs` table holds only IDs. `nexus_worker` may see and claim jobs of all or
 | Backups | Encrypted, access restricted, restore tested on a schedule, deleted after 30 days |
 | Secrets | Environment variables locally, a cloud secret manager in production. Different per environment, with a rotation procedure. `.env.example` holds placeholders only |
 | Files | No public URLs. Downloads go through an authorized endpoint. Uploaded names are never used as paths |
-| Logs | Only listed fields are logged: time, request ID, user ID, organization ID, route, status, duration. Never passwords, tokens, cookies, prompts, answers or file contents |
+| Logs | Only listed fields are logged: time, request ID, user ID, organization ID, method, route pattern, status, duration. Never passwords, tokens, cookies, prompts, answers or file contents |
 | Audit log | Logins, role and MFA changes, uploads, deletions, exports, approvals, tool calls. Failures and denials go to security events. Append only. Fields are in the [database design](DATABASE_DESIGN.md#audit-and-security-records) |
 
 Retention periods are defined once, in the [privacy policy](DATA_PRIVACY_POLICY.md). Deletion across restores is in section 9.
@@ -191,7 +191,7 @@ The library does not know about the column; the default fills it. With no organi
 **Authorizing a resume**
 
 1. Authenticate and load the active organization and current role.
-2. Load the approval request under RLS. Require Owner or Manager.
+2. Load the approval request under RLS. Require Admin or Analyst.
 3. Change `pending` to `approved` in one conditional `UPDATE` that also checks expiry. No row changed means `409`.
 4. Check the stored payload against its hash.
 5. Load the agent run; it must be waiting. Check the requester still has permission.
@@ -297,8 +297,8 @@ The repository stays **private** for now. A licence is decided before it is made
 | Stolen refresh cookie | Keep access until detected | Rotation and reuse detection | Automatic session revocation |
 | Stolen password, MFA on | Nothing without the second factor | MFA | Reset password, review attempts |
 | Viewer | Read that organization's dashboards and reports | No writes, no approvals | Disable, review audit log |
-| Manager | Read, upload, delete data, approve drafts | Re-authentication for deletion, audit log, backups | Revoke, restore, review approvals |
-| Owner | Everything in that organization | MFA, re-authentication, deletion grace period | Operator-assisted recovery |
+| Analyst | Read, upload, delete data, approve drafts | Re-authentication for deletion, audit log, backups | Revoke, restore, review approvals |
+| Admin | Everything in that organization | MFA, re-authentication, deletion grace period | Operator-assisted recovery |
 | Server or database administrator | Potentially all organizations | Outside what the application can prevent | Full incident process, rotate everything |
 
 In every user-account case the attacker stays inside one organization. Data already copied cannot be recalled.
