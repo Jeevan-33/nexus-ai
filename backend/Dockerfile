@@ -1,5 +1,5 @@
 # Development image only. Production images come in Phase 11.
-FROM python:3.12.13-slim
+FROM python:3.15.3-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN useradd --create-home --uid 10001 nexus
 WORKDIR /srv/backend
