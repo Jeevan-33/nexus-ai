@@ -1,5 +1,5 @@
 # Development image only. Production images come in Phase 11.
-FROM node:24.22.1-alpine
+FROM node:26.15.0-alpine
 WORKDIR /srv/frontend
 RUN chown node:node /srv/frontend
 USER node
