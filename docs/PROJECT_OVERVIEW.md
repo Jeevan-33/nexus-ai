@@ -1,6 +1,6 @@
 # NEXUS AI: Project Overview
 
-Status: Phase 0 (planning). No application code exists yet.
+Status: Phase 1 (development foundation). No business features exist yet.
 
 ## The business problem
 

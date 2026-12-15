@@ -4,37 +4,37 @@ Each phase ends with tests, manual verification, documentation, a commit and you
 
 ```mermaid
 flowchart TD
-    P0["0 Planning"] --> P1["1 Foundation"]
-    P1 --> P2A["2a Database and tenant isolation"]
-    P2A --> P2B["2b Authentication, roles, MFA"]
-    P2B --> P3["3 Data upload"]
-    P3 --> P4["4 Analytics dashboard"]
-    P4 --> P5["5 Reports + first LLM use"]
-    P4 --> P6["6 Forecasting and reorder"]
+    P0["Phase 0: Planning"] --> P1["Phase 1: Development foundation"]
+    P1 --> P2A["Phase 2a: Database and tenant isolation"]
+    P2A --> P2B["Phase 2b: Authentication, roles and MFA"]
+    P2B --> P3["Phase 3: Data ingestion and synthetic dataset generator"]
+    P3 --> P4["Phase 4: Analytics dashboard"]
+    P4 --> P5["Phase 5: Reports and first LLM integration"]
+    P4 --> P6["Phase 6: Forecasting and reorder suggestions"]
     P5 --> M{{"MVP release"}}
     P6 --> M
-    M --> P7["7 Document Q&A (RAG)"]
-    P7 --> P8["8 Multi-agent AI and approvals"]
-    P8 --> P9["9 Workflow automation"]
-    P9 --> P10["10 AI monitoring and evaluation"]
-    P10 --> P11["11 Hardening and deployment"]
+    M --> P7["Phase 7: RAG"]
+    P7 --> P8["Phase 8: Multi-agent system and approvals"]
+    P8 --> P9["Phase 9: Workflow automation"]
+    P9 --> P10["Phase 10: Monitoring and evaluation"]
+    P10 --> P11["Phase 11: Production hardening and deployment"]
 ```
 
-| Phase | Builds | Security work in the phase | Done when |
-|---|---|---|---|
-| 0 | These documents | Threat model, security design | You approve |
-| 1 | Git repo, FastAPI health endpoint, React shell, PostgreSQL in Docker, lint, tests, CI, pinned versions | `.gitignore`, secret and dependency scanning, static analysis, localhost-only ports (ST-17, ST-25) | One documented set of commands runs everything and checks pass |
-| 2a | Migrations, organizations, users, products, suppliers | Database roles, RLS, tenant context, audit log (ST-08, 09, 11) | Isolation proven at database level |
-| 2b | Registration, login, sessions, roles | Argon2id, token rotation, TOTP MFA, rate limits (ST-01 to 07, 18, 23) | A user cannot read or exceed another's rights |
-| 3 | CSV upload, mapping, validation, synthetic data generator | Upload defences, file isolation, retention job (ST-10, 12, 15, 16) | Bad files import nothing and explain why |
-| 4 | Analytics queries and charts, INR and date formatting | Isolation tests on every new endpoint | Totals match hand-checked values |
-| 5 | Reports with an LLM summary, AI call metrics | Ollama boundary, output sanitizing, export escaping (ST-14, 20, 21) | Report works with Ollama on and off |
-| 6 | Job queue and worker, forecasting, reorder list | Worker tenant context, job limits | Accuracy reported against a baseline |
-| 7 | Document upload, embeddings, cited answers | PDF limits, tenant vector search, injection tests (ST-13, 19) | A question set scores retrieval and refusals, no cross-tenant results |
-| 8 | Coordinator and specialist agents, approval pause and resume, draft purchase orders | Tool gateway, approval controls, encrypted checkpoints (ST-22) | No sensitive action without approval |
-| 9 | Scheduled and rule-based workflows | Workflows run with a named user's permissions and never self-approve | Automation is auditable and can be switched off |
-| 10 | Monitoring page, evaluation suite | Security event alerts | Regressions are visible |
-| 11 | Production deployment, backups, incident runbook | TLS, encryption at rest, image and dynamic scans, restore drill (ST-24) | Real-data gate satisfied |
+| Phase | Name | Builds | Security work and tests | Done when |
+|---|---|---|---|---|
+| 0 | Planning | These documents | Threat model, security design | You approve |
+| 1 | Development foundation | Git repo (private), FastAPI health endpoint, React shell, Docker for development, lint, tests, CI, pinned versions | `.gitignore`, secret, dependency and static scanning, localhost-only ports (ST-17, 25, 32) | One documented set of commands runs everything and checks pass |
+| 2a | Database and tenant isolation | PostgreSQL in Docker, migrations, database roles, organizations and settings, users, memberships, products, suppliers, audit and security event tables | Row-Level Security, tenant context, localhost-only database port (ST-08, 09, 11, 26) | Isolation proven at database level |
+| 2b | Authentication, roles and MFA | Registration, login, sessions, roles, organization settings, audit log view | Argon2id, token rotation, TOTP, rate limits (ST-01 to 07, 18, 23) | A user cannot read or exceed another's rights |
+| 3 | Data ingestion and synthetic dataset generator | CSV upload, mapping, validation, supplier management, synthetic generator | Upload defences, file isolation, retention command, deletion ledger writes (ST-10, 12, 15, 16) | Bad files import nothing and explain why |
+| 4 | Analytics dashboard | Analytics queries and charts, INR and date formatting | Isolation and role tests on every new endpoint | Totals match hand-checked values |
+| 5 | Reports and first LLM integration | Reports with an LLM summary, AI call metrics | Ollama boundary, output sanitizing (ST-20, 21) | Report works with Ollama on and off |
+| 6 | Forecasting and reorder suggestions | Jobs table and worker, forecasting, reorder list | Worker limits, job limits (ST-27) | Accuracy reported against a baseline |
+| 7 | RAG | Document upload, embeddings, cited answers | PDF limits, tenant vector search, injection tests (ST-13, 19) | A question set scores retrieval and refusals, no cross-tenant results |
+| 8 | Multi-agent system and approvals | Coordinator and specialist agents, approval pause and resume, draft purchase orders | Checkpoint isolation proof first, then tool gateway and approvals (ST-22, 28, 29) | No sensitive action without approval |
+| 9 | Workflow automation | Scheduled and rule-based workflows | Named user's permissions, never self-approve (ST-31) | Automation is auditable and can be switched off |
+| 10 | Monitoring and evaluation | Monitoring page, evaluation suite, message feedback | Security event alerts (ST-33) | Regressions are visible |
+| 11 | Production hardening and deployment | Deployment, backups, member management, data export, organization deletion, incident runbook | TLS, encryption at rest, export escaping, image and dynamic scans, restore drill (ST-14, 24, 30) | Real-data gate satisfied |
 
 ## MVP versus postponed
 

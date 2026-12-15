@@ -1,6 +1,6 @@
 # Security Architecture
 
-Status: **design only**. Nothing here is implemented or tested. A control counts only after its test in [SECURITY_TEST_PLAN.md](SECURITY_TEST_PLAN.md) has run and passed.
+Status: **mostly design**. Phase 1 added only repository checks, secret and dependency scanning, host header checking and localhost-only ports. A control counts only after its test in [SECURITY_TEST_PLAN.md](SECURITY_TEST_PLAN.md) has run and passed.
 
 Related: [threat model](THREAT_MODEL.md), [privacy policy](DATA_PRIVACY_POLICY.md), [test plan](SECURITY_TEST_PLAN.md).
 
@@ -12,7 +12,7 @@ Related: [threat model](THREAT_MODEL.md), [privacy policy](DATA_PRIVACY_POLICY.m
 | Defense in depth | Several independent locks | Backend checks **and** database policies |
 | Zero trust | Being "inside" proves nothing | Every request, job and tool call is re-authorized |
 | Least privilege | Only the rights needed | Separate database roles, per-agent tool lists |
-| Secure defaults | Safe without extra setup | Private services, viewer role, cloud AI off |
+| Secure defaults | Safe without extra setup | Private services, Viewer role, cloud AI off |
 | Fail closed | When unsure, refuse | No tenant context means no rows |
 
 ## 2. Trust boundaries
@@ -60,8 +60,9 @@ The LLM sits **outside** the trust boundary in one important sense: whatever it 
 | Rotation | Every refresh issues a new token and retires the old one |
 | Reuse detection | A retired refresh token used again revokes the whole session (someone copied it) |
 | Revocation | Every request checks the session is still active, so revocation is immediate |
-| CSRF | Refresh and logout use a cookie, so they also require an `Origin` check and a CSRF header |
-| MFA | TOTP authenticator app with one-time recovery codes. Required for owners and managers before real data is used |
+| CSRF | Refresh and logout use a cookie, so they also require an `Origin` check and an `X-CSRF-Token` header matching a readable CSRF cookie and the hash stored on the session |
+| Login with MFA | The password step returns a 5-minute challenge; the code step creates the session |
+| MFA | TOTP authenticator app with one-time recovery codes. Required for Owners and Managers before real data is used |
 | Sensitive actions | Changing roles, disabling MFA, deleting data or the organization require password and MFA again |
 | Brute force | Limits per account and per IP with growing delays (no permanent lockout, which an attacker could abuse). Same message for unknown email and wrong password |
 
@@ -71,15 +72,18 @@ The LLM sits **outside** the trust boundary in one important sense: whatever it 
 
 | Action | Owner | Manager | Viewer |
 |---|---|---|---|
-| View dashboards and reports | yes | yes | yes |
-| Upload data, run forecasts, create reports | yes | yes | no |
+| View dashboards, reports, forecasts, datasets, suppliers, document list | yes | yes | yes |
+| Upload data and documents, manage suppliers, run forecasts, create reports | yes | yes | no |
+| Delete datasets and documents (re-authentication) | yes | yes | no |
 | Ask documents and agents | yes | yes | yes, read-only tools |
-| Upload or delete documents and datasets | yes | yes | no |
-| Approve sensitive actions | yes | yes | no |
-| Manage members, roles, settings, delete organization | yes | no | no |
-| Read audit log | yes | no | no |
+| Read own conversations (nobody reads another user's) | yes | yes | yes |
+| See and decide approval requests | yes | yes | no |
+| Manage workflows | yes | yes | no |
+| Manage members, roles and settings; export and delete the organization | yes | no | no |
+| Read audit log and AI monitoring | yes | no | no |
+| Manage own password, MFA and sessions | yes | yes | yes |
 
-Permissions are checked in the service layer, so the API, worker and agent tools share one rule. An endpoint without a declared permission is refused.
+Permissions are checked in the service layer, so the API, worker and agent tools share one rule. An endpoint without a declared permission is refused. The role is read from `memberships` on every request. Endpoint by endpoint: [API design](API_DESIGN.md).
 
 ## 5. Multi-tenant isolation
 
@@ -116,26 +120,20 @@ SELECT set_config('app.current_org_id', :organization_id, true);  -- true = this
 
 ### Database roles
 
-| Role | Used by | Rights |
-|---|---|---|
-| Superuser | First-time setup only | Never used by the application |
-| `nexus_migrator` | Alembic | Owns tables |
-| `nexus_app` | API | Read and write data. No ownership, no `BYPASSRLS` |
-| `nexus_worker` | Worker | Like `nexus_app`, plus it may claim jobs across organizations |
-| `nexus_backup` | Backup job | Read everything. Output is encrypted |
+`nexus_migrator`, `nexus_auth`, `nexus_app`, `nexus_worker`, `nexus_maintenance` and `nexus_backup`. Their rights and every table exception are in the [database design](DATABASE_DESIGN.md#database-roles). The superuser is used only for first-time setup.
 
 This matters because superusers and `BYPASSRLS` roles **skip RLS**, and table owners skip it unless `FORCE` is set. The default user in the PostgreSQL Docker image is a superuser, so connecting the app with it would silently disable isolation.
 
 ### The worker
 
-The `jobs` table holds only IDs. `nexus_worker` may read the queue for all organizations, then sets `app.current_org_id` from the claimed job before touching business data.
+The `jobs` table holds only IDs. `nexus_worker` may see and claim jobs of all organizations but can change only status columns. It sets the organization from the claimed row before touching business data, and without that setting it sees none.
 
 ### What RLS does not do
 
 - It does not stop an attacker who can run arbitrary SQL as the app role: they could set a different organization. SQL injection prevention is still essential.
 - Foreign key and unique checks bypass RLS, which can reveal that a value exists. Unique constraints therefore include `organization_id`.
-- Identity tables (`users`, `sessions`, `refresh_tokens`, MFA data) are not tenant scoped, because one user may belong to several organizations. Only the authentication service uses them.
-- LangGraph checkpoint tables have no organization column. See section 7.
+- Session, token and MFA tables are not tenant scoped. Database grants limit them to the `nexus_auth` role. Every exception is listed in the [database design](DATABASE_DESIGN.md#tables-with-special-rules).
+- One process holds the credentials of several roles, so separate roles limit bugs and injection, not a full process takeover.
 
 ## 6. Data protection
 
@@ -148,9 +146,9 @@ The `jobs` table holds only IDs. `nexus_worker` may read the queue for all organ
 | Secrets | Environment variables locally, a cloud secret manager in production. Different per environment, with a rotation procedure. `.env.example` holds placeholders only |
 | Files | No public URLs. Downloads go through an authorized endpoint. Uploaded names are never used as paths |
 | Logs | Only listed fields are logged: time, request ID, user ID, organization ID, route, status, duration. Never passwords, tokens, cookies, prompts, answers or file contents |
-| Audit log | Logins, failures, role and MFA changes, uploads, deletions, exports, approvals, tool calls. The app can insert and read, not change or delete |
+| Audit log | Logins, role and MFA changes, uploads, deletions, exports, approvals, tool calls. Failures and denials go to security events. Append only. Fields are in the [database design](DATABASE_DESIGN.md#audit-and-security-records) |
 
-Retention and deletion are in the [privacy policy](DATA_PRIVACY_POLICY.md).
+Retention periods are defined once, in the [privacy policy](DATA_PRIVACY_POLICY.md). Deletion across restores is in section 9.
 
 ## 7. AI and RAG security
 
@@ -167,7 +165,51 @@ Retention and deletion are in the [privacy policy](DATA_PRIVACY_POLICY.md).
 | Invented numbers | Figures shown in the UI come from tool results, not from model prose |
 | Runaway agent | Step, time and rate limits per run |
 
-**Agent memory.** LangGraph checkpoints are stored by thread ID only. The thread ID is read from an `agent_runs` row fetched under RLS, never accepted from the client. Checkpoints are encrypted, store IDs rather than raw documents, and are deleted with `delete_thread` when the conversation expires.
+### Checkpoint isolation
+
+LangGraph saves agent state ("checkpoints") in its own tables, keyed by `thread_id`. A hidden thread ID is **not** a security boundary, so we add the same database boundary as everywhere else.
+
+After the library's `setup()` runs (as `nexus_migrator`), a migration does this for `checkpoints`, `checkpoint_blobs` and `checkpoint_writes`:
+
+```sql
+ALTER TABLE checkpoints ADD COLUMN organization_id uuid;
+ALTER TABLE checkpoints ALTER COLUMN organization_id
+  SET DEFAULT NULLIF(current_setting('app.current_org_id', true), '')::uuid;
+ALTER TABLE checkpoints ALTER COLUMN organization_id SET NOT NULL;
+-- then ENABLE and FORCE ROW LEVEL SECURITY with the tenant_isolation policy
+```
+
+The library does not know about the column; the default fills it. With no organization set, inserts fail and reads return nothing.
+
+| Question | Answer |
+|---|---|
+| Who authorizes reads and writes? | The database policy, plus one function, `open_checkpointer(agent_run)`, which is the only way to get a checkpointer |
+| How is ownership verified? | `agent_runs` is read under RLS for the logged-in organization. Another organization's run does not exist (404) |
+| Where does the thread ID come from? | `agent_runs.thread_id`, a random UUID the server created. The client never sends a thread, namespace or checkpoint ID |
+| How is the tenant set? | The library needs autocommit connections, so a transaction-only setting would be lost. Each run gets a **dedicated connection** with a session-level setting, closed afterwards and never returned to a shared pool |
+
+**Authorizing a resume**
+
+1. Authenticate and load the active organization and current role.
+2. Load the approval request under RLS. Require Owner or Manager.
+3. Change `pending` to `approved` in one conditional `UPDATE` that also checks expiry. No row changed means `409`.
+4. Check the stored payload against its hash.
+5. Load the agent run; it must be waiting. Check the requester still has permission.
+6. `open_checkpointer(run)`, resume, write the audit entry.
+
+A rejection follows the same checks and resumes with "rejected".
+
+**Deletion**
+
+- Conversation expired or deleted: expire pending approvals, call `delete_thread` for each run, then delete messages and steps. Safe to retry.
+- Organization deleted: delete that organization's rows from all three checkpoint tables, which also catches orphans, then verify the count is zero.
+
+**Also required**
+
+- Set `LANGGRAPH_STRICT_MSGPACK=true`. By default the checkpoint loader accepts any Python type found in the data.
+- Encrypt with LangGraph's `EncryptedSerializer`. Some simple values and metadata may stay as plain JSON (to be confirmed), so state holds IDs, not business text.
+
+**Unproven.** This has not been run. Phase 8 starts by proving it (ST-28) against the pinned library version. If it fails, we stop and you choose: our own checkpointer (more code to maintain) or a schema and role per organization (strong, heavy to operate).
 
 ## 8. The Ollama privacy boundary
 
@@ -186,7 +228,37 @@ What still crosses the internet: downloading models and packages. No business da
 
 **External AI providers** are not part of the design. Adding one needs your approval, a reviewed data agreement, and per-organization consent.
 
-## 9. Infrastructure and supply chain
+## 9. Deletion and backup restoration
+
+Restoring a backup would bring back data deleted after that backup was taken. A **deletion ledger** prevents this.
+
+| Property | Design |
+|---|---|
+| Location | Outside the database and its backups: separate storage with its own credentials, append only, versioned. In development, a local folder ignored by Git |
+| Contents | Sequence number, organization ID, scope (organization, dataset, document, conversation, user), object ID, state, time. No names or business data |
+| States | `requested`, `cancelled`, `started`, `completed` |
+| Order | The ledger is written **before** data is deleted. If that write fails, nothing is deleted |
+| Lifetime | 1 year, and always longer than the oldest restorable backup (30 days). No untracked snapshots or copies |
+
+**Restore procedure**
+
+1. Restore database and files into an isolated environment: no user traffic, workers and workflows off.
+2. The database records each ledger entry it has applied (`applied_deletions`), in the same transaction as the deletion. After a restore, entries are missing, so readiness fails. The same check catches a deletion that crashed halfway.
+3. The maintenance role replays entries: `started` or `completed` deletions are purged again; `requested` ones return to pending with their original deadline; `cancelled` ones are ignored.
+4. Run the retention job, so expired data does not return.
+5. Verify zero rows and files remain for deleted scopes, and run the isolation tests.
+6. Record the replayed entries. Only then does the app report ready.
+
+If the ledger cannot be read or has a gap, the app stays not ready.
+
+```mermaid
+flowchart LR
+    B["Encrypted backup"] --> R["Isolated restore<br/>no traffic"]
+    L[("Deletion ledger<br/>separate storage")] --> P["Replay deletions<br/>and retention"]
+    R --> P --> V["Verify"] --> O["Ready for traffic"]
+```
+
+## 10. Infrastructure and supply chain
 
 - Database, Ollama and worker have no public ports. In development, Docker ports are bound to `127.0.0.1`.
 - Containers run as non-root, with pinned image versions, memory limits and no Docker socket.
@@ -194,14 +266,17 @@ What still crosses the internet: downloading models and packages. No business da
 - Lock files are committed. New dependencies are explained and reviewed.
 - Model versions are recorded so a silent change can be noticed.
 
-### Public repository rules
+### Repository rules
+
+The repository stays **private** for now. A licence is decided before it is made public. The rules apply already, because history becomes public later.
 
 - Only code, documentation, tests and synthetic data.
-- Secret scanning before commit and in CI, plus GitHub push protection once public.
+- Secret scanning with gitleaks before commit and in CI. GitHub push protection once public.
 - A committed secret is treated as leaked: rotate it. Deleting the commit is not enough.
+- Before going public: scan the whole history and review every data file.
 - Use a GitHub no-reply address for commits if you do not want your email public.
 
-## 10. Monitoring and incident response
+## 11. Monitoring and incident response
 
 **Watch for:** repeated failed logins, refresh token reuse, denied cross-organization requests, unusual export or deletion volume, role changes, rejected tool calls, rate limit hits.
 
@@ -214,7 +289,7 @@ What still crosses the internet: downloading models and packages. No business da
 5. Notify within legal deadlines. CERT-In's 2022 directions require reporting certain cyber incidents **within 6 hours**, and DPDP adds breach notification duties. Get legal advice before launch.
 6. Fix, add a regression test, write up what happened.
 
-## 11. Compromised account
+## 12. Compromised account
 
 | Compromised | What the attacker can do | What limits it | Response |
 |---|---|---|---|
@@ -228,7 +303,7 @@ What still crosses the internet: downloading models and packages. No business da
 
 In every user-account case the attacker stays inside one organization. Data already copied cannot be recalled.
 
-## 12. Remaining limitations
+## 13. Remaining limitations
 
 1. No design makes prompt injection impossible.
 2. RLS and application checks do not protect against a compromised server or database administrator.
@@ -240,3 +315,5 @@ In every user-account case the attacker stays inside one organization. Data alre
 8. Per-organization restore from backup is not supported.
 9. Parsers for PDF and other files may have unknown vulnerabilities.
 10. No independent penetration test or legal review has been done.
+11. Checkpoint isolation depends on library internals and is unproven until Phase 8.
+12. Deletion replay depends on the ledger being intact. Audit records are not tamper-proof against a database administrator.

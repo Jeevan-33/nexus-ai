@@ -17,15 +17,15 @@ Target customer: small and medium-sized **retail** businesses. Distribution busi
 | FR-7 | Forecast demand per product and show accuracy against a simple baseline | MVP |
 | FR-8 | Suggest reorders from forecast, stock on hand and supplier lead time | MVP |
 | FR-9 | Manage suppliers and link them to products | MVP |
-| FR-10 | Roles (owner, manager, viewer) enforced by the backend | MVP |
-| FR-11 | MFA for owners and managers, audit log | MVP |
+| FR-10 | Roles (Owner, Manager, Viewer) enforced by the backend | MVP |
+| FR-11 | MFA for Owners and Managers, audit log | MVP |
 | FR-12 | Upload documents (PDF, TXT, Markdown) and ask questions with citations | V1 (Phase 7) |
 | FR-13 | Multi-agent assistant: a coordinator and specialist agents using approved tools | V1 (Phase 8) |
 | FR-14 | Human approval before an agent performs a sensitive action | V1 (Phase 8) |
 | FR-15 | Workflows: scheduled or rule-triggered tasks (for example low-stock check) | V1 (Phase 9) |
-| FR-16 | AI monitoring: latency, errors, tool calls, user feedback, evaluation scores | V1 |
-| FR-17 | Invite teammates | V1 |
-| FR-18 | Delete an organization and all its data, export its data | V1 |
+| FR-16 | AI monitoring: latency, errors, tool calls, user feedback, evaluation scores | V1 (Phase 10) |
+| FR-17 | Add and manage team members | V1 (Phase 11) |
+| FR-18 | Delete an organization and its data, export its data | V1 (Phase 11) |
 | FR-19 | Excel upload, PDF report export | Later |
 | FR-20 | Integrations (Shopify, Tally, email, supplier ordering), distribution features | Later |
 | FR-21 | Billing, subscription plans, mobile app | Later |
@@ -34,6 +34,7 @@ Target customer: small and medium-sized **retail** businesses. Distribution busi
 
 | Topic | Rule |
 |---|---|
+| Market | India first. Country, currency, timezone, locale and date format are organization settings, but only Indian values are accepted for now |
 | Currency | INR only. Stored as `NUMERIC`, never floating point |
 | Display | `₹1,25,000.00` (Indian digit grouping), dates `DD/MM/YYYY` |
 | Business timezone | `Asia/Kolkata`. "Today" and daily totals follow it |
@@ -94,7 +95,7 @@ Details: [security architecture](SECURITY_ARCHITECTURE.md). Proof: [test plan](S
 
 ## Gate: before any real business data
 
-All must be true: MFA and RBAC working, isolation tests passing, TLS and encryption at rest, backup restore proven, logs checked for leaks, dependency and secret scans clean, incident procedure written, legal review done.
+All must be true: MFA and RBAC working, isolation tests passing, organization deletion and restore replay proven, TLS and encryption at rest, backup restore proven, logs checked for leaks, dependency and secret scans clean, incident procedure written, legal review done.
 
 ## Constraints of the development machine
 

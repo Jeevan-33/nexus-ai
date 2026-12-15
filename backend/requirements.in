@@ -1,0 +1,4 @@
+# Runtime dependencies. After editing, run: python scripts/tasks.py lock
+fastapi
+pydantic-settings
+uvicorn[standard]

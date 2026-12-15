@@ -1,0 +1,40 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+
+# Business data never belongs in Git. Synthetic samples go in sample-data/
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.parquet
+*.sql
+*.dump
+*.db
+*.sqlite
+!sample-data/**
+storage/
+deletion-ledger/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+
+# Editors and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

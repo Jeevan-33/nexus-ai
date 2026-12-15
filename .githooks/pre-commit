@@ -1,0 +1,7 @@
+#!/bin/sh
+# Blocks a commit that contains a secret or a data file. Needs Docker running.
+for python in backend/.venv/Scripts/python.exe backend/.venv/bin/python; do
+  [ -x "$python" ] && exec "$python" scripts/tasks.py precommit
+done
+echo "Commit blocked: run 'python scripts/tasks.py setup' first." >&2
+exit 1

@@ -5,7 +5,7 @@ Status: **draft for design purposes.** It is not legal advice and not a public p
 ## Rules during development
 
 1. Synthetic data only. No real company, customer or employee records.
-2. Never place real data or documents in the project folder. The repository will be public, and cloud coding assistants can read files in the workspace.
+2. Never place real data or documents in the project folder. The repository is private for now but may become public, and cloud coding assistants can read files in the workspace.
 3. No business data goes to external AI providers.
 
 ## What we plan to store
@@ -26,24 +26,31 @@ Employee records are not collected beyond user accounts.
 
 ## Retention (proposed, needs approval)
 
+This table is the single source for retention periods.
+
 | Data | Kept for |
 |---|---|
 | Original uploaded data files | 7 days after successful import |
 | Failed uploads and error rows | 7 days |
-| Sales, inventory, documents | Until the organization deletes them |
-| Conversations and agent checkpoints | 90 days |
-| Sessions and refresh tokens | 30 days after expiry |
-| Application and security logs | 180 days (CERT-In expects a rolling 180 days) |
-| Audit log | 1 year |
+| Sales, inventory, suppliers, documents, reports, forecasts, workflows, purchase order drafts | Until deleted by the organization |
+| Conversations, messages, agent steps, checkpoints, feedback | 90 days after last activity |
+| Pending approval requests | Expire after 7 days |
+| Approval requests and agent run records | 1 year |
+| AI call metrics | 90 days |
+| Finished jobs, login attempts | 30 days |
+| Sessions and tokens | 30 days after expiry |
+| Application logs and security events | 180 days (CERT-In expects a rolling 180 days) |
+| Audit log | 1 year. After organization deletion, 180 days at most |
+| Deletion ledger | 1 year |
 | Backups | 30 days |
 
-Retention is enforced by a scheduled job and tested.
+Retention is enforced by a scheduled job under the maintenance role and tested.
 
 ## Deletion
 
 - **Dataset or document:** rows, chunks, embeddings and files are removed, and derived forecasts and reports are removed or marked stale.
-- **Organization:** owner re-authenticates, 7-day cancellable grace period, then all tenant rows, files and checkpoints are purged.
-- **Backups** are not edited. Deleted data disappears as they expire. After a restore, later deletions are applied again from a deletion record.
+- **Organization:** the Owner re-authenticates, then a 7-day cancellable grace period, then tenant data, files and checkpoints are purged. User accounts with no other organization are deleted. Minimal audit records remain for up to 180 days.
+- **Backups** are not edited. Deleted data disappears as they expire. A [deletion ledger](SECURITY_ARCHITECTURE.md#9-deletion-and-backup-restoration) stored separately re-applies deletions after any restore.
 - Physical erasure on modern SSDs and cloud storage cannot be guaranteed by the application. Encryption at rest covers that gap.
 
 ## People's rights

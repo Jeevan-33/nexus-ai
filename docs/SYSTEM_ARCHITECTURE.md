@@ -25,6 +25,7 @@ flowchart LR
         FS[["File storage<br/>per organization"]]
         OL["Ollama<br/>local only, cloud off"]
     end
+    LG[["Deletion ledger<br/>separate storage"]]
 
     U -->|HTTPS| RP --> API --> AUTH --> SVC
     SVC --> ANA --> DB
@@ -34,7 +35,8 @@ flowchart LR
     SVC --> FS
     RAG --> OL
     AG --> OL
-    AG -->|encrypted checkpoints| DB
+    AG -->|encrypted checkpoints, RLS| DB
+    SVC -->|record deletions first| LG
     W -->|claims jobs, then tenant context| DB
     W --> FS
     W --> OL
@@ -63,7 +65,7 @@ The backend is **one application** split into clear modules, not many small serv
 
 Example: the reorder rule lives in a service, so the web page and the agent use the same tested function.
 
-Planned layout (created in Phase 1 and later, not now):
+Planned layout. Phase 1 created `api`, `core` and `schemas` in the backend and `api`, `pages` and `types` in the frontend. Each other folder is added with its first file:
 
 ```
 nexus-ai/
@@ -71,6 +73,7 @@ nexus-ai/
   backend/tests/
   frontend/src/{pages,components,features,api,types}
   docs/
+  scripts/
   docker-compose.yml
 ```
 
@@ -171,14 +174,14 @@ flowchart TD
     DOC --> G
     G -->|read| SVC["Services"]
     G -->|sensitive| AP["Approval request<br/>graph pauses"]
-    AP -->|approved by owner or manager| EX["Execute stored payload once"]
+    AP -->|approved by Owner or Manager| EX["Execute stored payload once"]
 ```
 
 The specialists share one local model and run one at a time. Each gets only its own tools. The document assistant, which reads the riskiest text, has no tool that changes anything.
 
 ```mermaid
 sequenceDiagram
-    actor U as Owner or manager
+    actor U as Owner or Manager
     participant A as API
     participant G as LangGraph
     participant D as PostgreSQL
@@ -186,9 +189,9 @@ sequenceDiagram
     Note over G: interrupt() pauses the graph
     A-->>U: Approval needed (exact payload shown)
     U->>A: Approve
-    A->>A: Check role and that the request is still pending
-    A->>D: Mark approved, record who and when
-    A->>G: Command(resume=decision), thread id from the database
+    A->>A: Check role, expiry and payload hash
+    A->>D: Change pending to approved, record who and when
+    A->>G: Open tenant-scoped checkpointer and resume, thread id from the database
     G->>D: Create purchase order draft (once only)
     A-->>U: Done
 ```

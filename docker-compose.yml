@@ -1,0 +1,42 @@
+# Local development only. Start with: docker compose up --build --watch
+name: nexus-ai
+
+x-hardening: &hardening
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  backend:
+    <<: *hardening
+    build: { context: ./backend }
+    environment:
+      NEXUS_ENVIRONMENT: development
+    ports: ["127.0.0.1:8010:8010"]
+    mem_limit: 256m
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/health/ready', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    develop:
+      watch:
+        - { action: sync, path: ./backend/app, target: /srv/backend/app }
+        - { action: rebuild, path: ./backend/requirements.txt }
+
+  frontend:
+    <<: *hardening
+    build: { context: ./frontend }
+    environment:
+      NEXUS_BACKEND_URL: http://backend:8010
+    ports: ["127.0.0.1:5173:5173"]
+    mem_limit: 512m
+    depends_on:
+      backend: { condition: service_healthy }
+    develop:
+      watch:
+        - { action: sync, path: ./frontend/src, target: /srv/frontend/src }
+        - { action: rebuild, path: ./frontend/package-lock.json }

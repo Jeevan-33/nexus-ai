@@ -17,10 +17,11 @@
 | D-09 | Local Ollama only, cloud features off | Data stays on our infrastructure | Hosted APIs: better quality, data leaves | Proposed |
 | D-10 | Fixed schema with column mapping | Every feature works on every dataset | Dynamic tables: very hard to analyze safely | Proposed |
 | D-11 | Approvals only create internal drafts | No external or financial effect in V1 | Sending real orders: needs much stronger controls | Proposed |
-| D-12 | INR, DD/MM/YYYY, Asia/Kolkata, ISO 8601 API, UTC storage | Matches target market | Multi-currency: later | Confirmed |
+| D-12 | India first: INR, DD/MM/YYYY, Asia/Kolkata, ISO 8601 API, UTC storage, held as configurable organization settings | Matches target market, leaves room to expand | Multi-currency now: unneeded complexity | Confirmed |
 | D-13 | Retail first | Focus | Retail and distribution together: broader, vaguer | Confirmed |
 | D-14 | RAG in phase 7, multi-agent in 8, automation in 9 | Core platform first | Early agents: nothing reliable to call | Confirmed |
-| D-15 | Public repository with synthetic data only | Portfolio without exposing anything real | Private: less visible | Confirmed (timing proposed) |
+| D-15 | Repository private for now, synthetic data only, licence decided before publishing | Nothing exposed early | Public now: visible portfolio, licence and scanning needed first | Confirmed |
+| D-16 | PostgreSQL moves from phase 1 to 2a | Phase 1 was to have no database features, and it is easier to review with the roles and policies that use it | Add an unused database in phase 1: earlier setup, superuser defaults to manage | Proposed |
 
 ## What changed from the first Phase 0 draft
 
@@ -29,8 +30,8 @@
 | Retail or distribution | Retail first | Your decision |
 | Long-lived server session cookie | Short-lived access token + rotating refresh token | Security addendum |
 | RLS an optional later layer | RLS required from phase 2a, with separate database roles | Your decision |
-| Roles owner and member, in V1 | Owner, manager, viewer, in MVP | RBAC requirement |
-| No MFA | TOTP for owners and managers | Security addendum |
+| Roles owner and member, in V1 | Owner, Manager, Viewer, in MVP | RBAC requirement |
+| No MFA | TOTP for Owners and Managers | Security addendum |
 | One analyst agent | Coordinator with specialists | You asked for multi-agent in phase 8 |
 | Approvals in phase 9 | Approvals arrive with agents in phase 8, automation in 9 | An agent must never exist without the control |
 | Original files kept | Deleted after 7 days | Privacy by design |
@@ -40,18 +41,26 @@
 
 ## Security decisions needing your approval
 
-| ID | Decision | Recommendation |
-|---|---|---|
-| A-1 | Token design and lifetimes (10 min, 7 days idle, 30 days maximum) | Approve. Opaque, not JWT |
-| A-2 | Roles and the permission table | Owner, manager, viewer. Invitations in V1 |
-| A-3 | MFA | TOTP built in phase 2b, optional in development, mandatory for owners and managers before real data |
-| A-4 | Retention periods | As listed in the privacy policy |
-| A-5 | Customer data | Codes only, no contact details |
-| A-6 | Identity tables outside tenant RLS | Accept, protected by the authentication service and tests |
-| A-7 | When to make the repository public | After phase 1 scanning works |
-| A-8 | No external AI providers, Ollama cloud disabled | Approve. You set `OLLAMA_NO_CLOUD=1` on your machine in phase 1 |
-| A-9 | Real-data gate | No real business data until every item passes |
-| A-10 | Extra security dependencies (Argon2id, TOTP, encryption libraries and scanners) | Approve in principle, each explained and pinned when added |
+| ID | Decision | Recommendation | Alternative |
+|---|---|---|---|
+| A-1 | Token design and lifetimes (10 min, 7 days idle, 30 days maximum) | Approve, opaque tokens | JWT |
+| A-2 | Roles and the permission table | Approve | Add more roles |
+| A-3 | MFA | TOTP in phase 2b, mandatory for Owners and Managers before real data | Passkeys: stronger, more work |
+| A-4 | Retention periods | As in the privacy policy | Longer or shorter |
+| A-5 | Customer data | Codes only | Store contact details |
+| A-8 | No external AI providers, Ollama cloud disabled | Approve | Hosted model with a data agreement |
+| A-9 | Real-data gate | Approve | None recommended |
+| A-10 | Security dependencies (Argon2id, TOTP, encryption libraries, scanners) | Approve in principle, each explained when added | Fewer controls |
+| A-11 | Checkpoint isolation | `organization_id` and RLS on LangGraph's tables, dedicated connection per run, proof first in phase 8 | Own checkpointer, or schema per organization |
+| A-12 | Separate `nexus_auth` database role (replaces A-6) | Approve: bugs in business code cannot read password hashes | One application role: simpler, weaker |
+| A-13 | Worker access to the job queue | Column-limited grants | `SECURITY DEFINER` claim function: tighter, harder to test |
+| A-14 | Audit data: source IP on sensitive actions, kept 1 year, at most 180 days after organization deletion | Approve, confirm with a lawyer | Delete at once, or keep the full year |
+| A-15 | Deletion ledger in separate append-only storage, kept 1 year | Approve | A key per organization destroyed on deletion: stronger, key management needed |
+| A-16 | Conversations visible only to their creator. Approval records kept 1 year, pending ones expire in 7 days | Approve | Owner can read all conversations |
+| A-17 | When to build member management | Phase 11, so until then each MVP organization has one Owner | Phase 2b: roles usable in the MVP, but a larger phase and an invitation method without email |
+| A-18 | Static analysis while private | Semgrep Community Edition and Ruff | Paid GitHub Code Security for CodeQL |
+
+A-6 is replaced by A-12. A-7 (when to publish) is settled by D-15.
 
 ## Project risks
 
@@ -69,7 +78,6 @@
 
 Security threats are in [THREAT_MODEL.md](THREAT_MODEL.md).
 
-## Other open questions
+## Open questions
 
-1. Which licence for the public repository? Without one, others may read the code but have no permission to reuse it.
-2. Will real users be only in India? This affects law and cloud region.
+1. Licence: decide before the repository is made public.

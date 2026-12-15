@@ -17,8 +17,8 @@ Controls are described in [SECURITY_ARCHITECTURE.md](SECURITY_ARCHITECTURE.md). 
 - **How:** Automated guesses or passwords leaked from other sites.
 - **Impact:** Access to one organization with that role.
 - **Prevent:** Argon2id, rate limits with delays, MFA, common-password rejection, identical error messages.
-- **Detect:** Failed-login counts per account and IP in the audit log.
-- **Tests:** ST-01, ST-02
+- **Detect:** Failed-login counts per account and IP in security events.
+- **Tests:** ST-01, ST-02, ST-33
 
 ### T-02 Session or token theft
 - **What:** A token is stolen and reused.
@@ -76,7 +76,7 @@ Controls are described in [SECURITY_ARCHITECTURE.md](SECURITY_ARCHITECTURE.md). 
 - **What:** A user says they did not approve or delete something.
 - **How:** Missing or editable records.
 - **Impact:** No accountability.
-- **Prevent:** Append-only audit log with user, session, time and payload reference.
+- **Prevent:** Append-only audit log with actor, session, request ID, time, outcome and payload hash.
 - **Detect:** Audit review. Gaps checked by tests.
 - **Tests:** ST-23
 
@@ -88,15 +88,15 @@ Controls are described in [SECURITY_ARCHITECTURE.md](SECURITY_ARCHITECTURE.md). 
 - **Impact:** Severe breach and loss of trust.
 - **Prevent:** Server-derived organization, service filters, forced RLS, composite foreign keys, 404 for others' resources.
 - **Detect:** Denied-access events, automated two-organization tests in CI.
-- **Tests:** ST-06, ST-08, ST-09, ST-11
+- **Tests:** ST-06, ST-08, ST-09, ST-11, ST-26, ST-27
 
 ### T-10 Cross-tenant retrieval through AI
 - **What:** An answer contains another organization's document or number.
 - **How:** Unfiltered vector search, shared cache, client-supplied thread ID.
 - **Impact:** Same as T-09.
-- **Prevent:** RLS on chunks, no cross-tenant caches, server-held thread IDs.
+- **Prevent:** RLS on chunks and on checkpoint tables, no cross-tenant caches, thread IDs only from `agent_runs`.
 - **Detect:** Unique marker strings ("canaries") per organization in test data.
-- **Tests:** ST-19
+- **Tests:** ST-19, ST-28
 
 ### T-11 Secrets or personal data in the public repository
 - **What:** A key or real record is published.
@@ -104,7 +104,7 @@ Controls are described in [SECURITY_ARCHITECTURE.md](SECURITY_ARCHITECTURE.md). 
 - **Impact:** Account or data compromise. Git history keeps it.
 - **Prevent:** `.gitignore`, secret scanning before commit and in CI, synthetic data only.
 - **Detect:** CI scan, GitHub secret scanning.
-- **Tests:** ST-17
+- **Tests:** ST-17, ST-32
 
 ### T-12 Sensitive data in logs or errors
 - **What:** Logs or error pages reveal data.
@@ -181,3 +181,29 @@ Controls are described in [SECURITY_ARCHITECTURE.md](SECURITY_ARCHITECTURE.md). 
 - **Prevent:** Few dependencies, lock files, pinned images, scanning, review before adding.
 - **Detect:** Dependency alerts and CI scans.
 - **Tests:** ST-25
+
+## Added in the documentation review
+
+### T-21 Deleted data returns after a restore (Information disclosure)
+- **What:** A backup restore brings back a deleted organization or document.
+- **How:** An ordinary restore, or ledger entries removed before it.
+- **Impact:** Privacy breach and broken deletion promise.
+- **Prevent:** Separate append-only deletion ledger, check for unapplied entries, isolated replay before traffic.
+- **Detect:** Readiness failure, post-restore verification.
+- **Tests:** ST-24, ST-30
+
+### T-22 Tampered checkpoint is loaded (Elevation of privilege)
+- **What:** A crafted checkpoint creates unexpected objects, possibly leading to code execution.
+- **How:** An attacker who can write checkpoint rows, through injection or database access.
+- **Impact:** Control of the application.
+- **Prevent:** `LANGGRAPH_STRICT_MSGPACK=true`, RLS on checkpoint tables, encryption, least privilege.
+- **Detect:** Deserialization errors logged as security events.
+- **Tests:** ST-28, ST-29
+
+### T-23 Automation exceeds its authority (Elevation of privilege)
+- **What:** A workflow does something its creator may no longer do, or approves itself.
+- **How:** The creator is demoted or removed, or a rule triggers an action directly.
+- **Impact:** Unauthorized actions without a person noticing.
+- **Prevent:** Run with the named user's current permissions, approvals always by a person, off switch.
+- **Detect:** Audit entries with actor type `workflow`.
+- **Tests:** ST-31
