@@ -8,3 +8,13 @@ psycopg[binary]
 argon2-cffi
 pyjwt
 email-validator
+pandas
+numpy
+scikit-learn
+skops
+pgvector
+pypdf
+httpx2
+openpyxl
+defusedxml
+python-multipart

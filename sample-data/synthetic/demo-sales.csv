@@ -1,0 +1,8 @@
+Date,Order ID,SKU,Product Name,Category,Qty,Price (INR),Amount
+02/03/2026,INV-1,ric-5,Basmati Rice 5kg,Staples,2,489,978
+02/03/2026,INV-1,MLK-1,Milk 1L,Dairy,6,68,408
+04/03/2026,INV-2,RIC-5,Basmati Rice 5kg,Staples,1,489,
+10/03/2026,INV-3,TEA-5,Tea 500g,Beverages,4,₹245,980
+10/03/2026,INV-3,TEA-5,Tea 500g,Beverages,4,245.00,980
+12/03/2026,INV-4,MLK-1,Milk 1L,Dairy,10,68,680
+18/03/2026,INV-5,RIC-5,Basmati Rice 5kg,Staples,3,489,"1,467"

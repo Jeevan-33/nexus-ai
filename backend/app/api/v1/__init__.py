@@ -4,6 +4,15 @@ Each router declares its full prefix. FastAPI does not add a parent's prefix to 
 route object, so a shared parent prefix would be missing from the logs.
 """
 
-from app.api.v1 import auth, organization
+from app.api.v1 import analytics, assistant, auth, datasets, documents, ml, organization, reports
 
-routers = (auth.router, organization.router)
+routers = (
+    analytics.router,
+    assistant.router,
+    auth.router,
+    datasets.router,
+    documents.router,
+    ml.router,
+    organization.router,
+    reports.router,
+)

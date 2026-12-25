@@ -1,6 +1,5 @@
 # Runtime plus development and checking tools
 -r requirements.in
-httpx2
 pip-audit
 pytest
 ruff

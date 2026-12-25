@@ -17,4 +17,10 @@ CREATE DATABASE nexus_test OWNER nexus_migrator;
 
 REVOKE ALL ON DATABASE nexus, nexus_test FROM PUBLIC;
 GRANT CONNECT ON DATABASE nexus, nexus_test TO nexus_app, nexus_auth;
+
+-- Only a superuser can add an extension, so it cannot be left to the migrations
+\connect nexus
+CREATE EXTENSION IF NOT EXISTS vector;
+\connect nexus_test
+CREATE EXTENSION IF NOT EXISTS vector;
 SQL

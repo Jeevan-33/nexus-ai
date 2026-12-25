@@ -14,9 +14,12 @@ from app.core.exceptions import (
     AuthenticationError,
     ConflictError,
     Details,
+    FileRejectedError,
     ForbiddenError,
+    InsufficientDataError,
     InvalidInputError,
     NotFoundError,
+    PayloadTooLargeError,
     RateLimitedError,
     ServiceUnavailableError,
 )
@@ -28,7 +31,10 @@ APP_ERROR_STATUS: dict[type[AppError], int] = {
     ForbiddenError: 403,
     NotFoundError: 404,
     ConflictError: 409,
+    PayloadTooLargeError: 413,
+    FileRejectedError: 422,
     InvalidInputError: 422,
+    InsufficientDataError: 422,
     RateLimitedError: 429,
     ServiceUnavailableError: 503,
 }

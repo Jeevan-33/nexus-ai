@@ -1,0 +1,26 @@
+snapshot_date,sku,product_name,category,stock,cost_price,reorder_level
+2026-04-30,GRO-001,Basmati Rice 5kg,Staples,126,381.42,20
+2026-04-30,GRO-002,Toor Dal 1kg,Staples,199,127.92,30
+2026-04-30,GRO-003,Atta 10kg,Staples,143,321.36,25
+2026-04-30,GRO-004,Sunflower Oil 1L,Staples,286,108.42,40
+2026-04-30,GRO-005,Sugar 1kg,Staples,329,36.66,70
+2026-04-30,GRO-006,Iodised Salt 1kg,Staples,323,19.50,60
+2026-04-30,DAI-001,Full Cream Milk 1L,Dairy,770,53.04,150
+2026-04-30,DAI-002,Curd 400g,Dairy,470,32.76,80
+2026-04-30,DAI-003,Paneer 200g,Dairy,298,74.10,35
+2026-04-30,DAI-004,Butter 100g,Dairy,233,45.24,30
+2026-04-30,SNK-001,Masala Chips 52g,Snacks,671,15.60,110
+2026-04-30,SNK-002,Salted Peanuts 200g,Snacks,299,42.90,35
+2026-04-30,SNK-003,Glucose Biscuits 250g,Snacks,433,23.40,90
+2026-04-30,SNK-004,Instant Noodles 70g,Snacks,0,10.92,125
+2026-04-30,BEV-001,Tea Powder 500g,Beverages,152,191.10,25
+2026-04-30,BEV-002,Instant Coffee 100g,Beverages,0,241.80,15
+2026-04-30,BEV-003,Cola 2L,Beverages,262,74.10,45
+2026-04-30,BEV-004,Mango Juice 1L,Beverages,185,85.80,30
+2026-04-30,PER-001,Bathing Soap 100g,Personal Care,349,29.64,75
+2026-04-30,PER-002,Shampoo 340ml,Personal Care,79,175.50,20
+2026-04-30,PER-003,Toothpaste 150g,Personal Care,339,71.76,40
+2026-04-30,HOU-001,Dishwash Liquid 500ml,Household,164,89.70,25
+2026-04-30,HOU-002,Detergent Powder 1kg,Household,209,99.84,30
+2026-04-30,HOU-003,Floor Cleaner 1L,Household,143,136.50,15
+2026-04-30,HOU-004,Incense Sticks,Household,37,31.20,5

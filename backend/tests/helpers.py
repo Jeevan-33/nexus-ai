@@ -4,6 +4,7 @@ import secrets
 from dataclasses import dataclass
 
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine, text
 
 AUTH = "/api/v1/auth"
 ORIGIN = "http://localhost"
@@ -63,3 +64,29 @@ def sign_up(client: TestClient, organization: str) -> Account:
     assert response.status_code == 201, response.text
     body = response.json()
     return Account(client, email, password, body["user_id"], body["organization_id"]).login()
+
+
+def upload(
+    account: Account,
+    kind: str,
+    content: bytes,
+    name: str = "data.csv",
+    content_type: str = "text/csv",
+):
+    """Send a file the way the browser does: multipart form with a kind and a file."""
+    return account.client.post(
+        "/api/v1/datasets",
+        headers=account.headers,
+        data={"kind": kind},
+        files={"file": (name, content, content_type)},
+    )
+
+
+def run_as(engine: Engine, organization_id: str | None, statement: str, **values):
+    with engine.begin() as connection:
+        if organization_id:
+            connection.execute(
+                text("SELECT set_config('app.current_org_id', :v, true)"), {"v": organization_id}
+            )
+        result = connection.execute(text(statement), values)
+        return result.fetchall() if result.returns_rows else result.rowcount

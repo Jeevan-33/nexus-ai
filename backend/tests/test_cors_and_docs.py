@@ -77,6 +77,45 @@ def test_schema_describes_the_api(client: TestClient) -> None:
         "/api/v1/members/{user_id}",
         "/api/v1/suppliers",
         "/api/v1/suppliers/{supplier_id}",
+        "/api/v1/datasets",
+        "/api/v1/datasets/{dataset_id}",
+        "/api/v1/datasets/{dataset_id}/errors",
+        *(
+            f"/api/v1/analytics/{name}"
+            for name in (
+                "summary",
+                "revenue-trend",
+                "top-products",
+                "revenue-by-category",
+                "inventory/summary",
+                "inventory/items",
+            )
+        ),
+        "/api/v1/reports/export",
+        "/api/v1/documents",
+        "/api/v1/documents/{document_id}",
+        "/api/v1/documents/{document_id}/reindex",
+        *(
+            f"/api/v1/assistant/{name}"
+            for name in (
+                "status",
+                "warm-up",
+                "questions",
+                "conversations",
+                "conversations/{conversation_id}",
+            )
+        ),
+        *(
+            f"/api/v1/ml/{name}"
+            for name in (
+                "models",
+                "models/{model_id}",
+                "forecasts/sales",
+                "forecasts/demand",
+                "inventory-risk",
+                "anomalies",
+            )
+        ),
     }
     invalid = schema["paths"][URL]["post"]["responses"]["422"]
     assert invalid["content"]["application/json"]["schema"]["$ref"].endswith("/ErrorResponse")

@@ -30,6 +30,12 @@ class NotFoundError(AppError):
     code = "not_found"
 
 
+class InsufficientDataError(AppError):
+    """There is not enough history to give an honest answer."""
+
+    code = "insufficient_data"
+
+
 class ConflictError(AppError):
     code = "conflict"
 
@@ -40,6 +46,16 @@ class RateLimitedError(AppError):
     def __init__(self, message: str, retry_after_seconds: int) -> None:
         super().__init__(message)
         self.retry_after_seconds = retry_after_seconds
+
+
+class PayloadTooLargeError(AppError):
+    code = "payload_too_large"
+
+
+class FileRejectedError(AppError):
+    """An uploaded file was refused. Nothing from it was imported."""
+
+    code = "file_rejected"
 
 
 class ServiceUnavailableError(AppError):

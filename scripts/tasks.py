@@ -75,7 +75,12 @@ def db() -> None:
     """Start PostgreSQL on 127.0.0.1 and wait until it is ready."""
     ensure_env()
     compose = [tool("docker"), "compose", "--env-file", ENV_FILE]
-    require(run([*compose, "up", "-d", "--wait", "db"]))
+    require(run([*compose, "up", "-d", "--build", "--wait", "db"]))
+    # For a database volume made before the extension was needed. Does nothing otherwise
+    sql = "CREATE EXTENSION IF NOT EXISTS vector"
+    for name in ("nexus", "nexus_test"):
+        psql = ["exec", "-T", "db", "psql", "-q", "-U", "postgres", "-d", name, "-c", sql]
+        require(run([*compose, *psql]))
 
 
 def migrate() -> None:
@@ -109,12 +114,26 @@ def setup() -> None:
 def backend() -> None:
     db()
     migrate()
-    command = [venv_python(), "-m", "uvicorn", "app.main:create_app", "--factory", "--reload"]
+    command = [venv_python(), "-m", "uvicorn", "app.main:create_app", "--factory"]
+    # Watch our own code only. Watching .venv restarts the server for no reason
+    command += ["--reload", "--reload-dir", "app"]
     run([*command, "--host", "127.0.0.1", "--port", "8010"], BACKEND)
 
 
 def frontend() -> None:
     run([tool("npm"), "run", "dev"], FRONTEND)
+
+
+def retention() -> None:
+    """Remove conversations idle for 90 days. The running server also does this daily."""
+    db()
+    require(run([venv_python(), "-m", "app.maintenance"], BACKEND))
+
+
+def evaluate() -> None:
+    """Score the knowledge assistant with the real Ollama models."""
+    db()
+    require(run([venv_python(), "-m", "pytest", "-q", "-s", "tests/eval_rag.py"], BACKEND))
 
 
 def check() -> None:
@@ -178,7 +197,21 @@ def lock() -> None:
 
 COMMANDS = {
     f.__name__: f
-    for f in (setup, db, migrate, backend, frontend, smoke, check, audit, scan, precommit, lock)
+    for f in (
+        setup,
+        db,
+        migrate,
+        backend,
+        frontend,
+        smoke,
+        retention,
+        evaluate,
+        check,
+        audit,
+        scan,
+        precommit,
+        lock,
+    )  # fmt: skip
 }
 
 

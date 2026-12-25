@@ -8,6 +8,7 @@ Neither owns a table or can bypass Row-Level Security.
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from threading import BoundedSemaphore
 from uuid import UUID
 
 from sqlalchemy import URL, Engine, create_engine, text
@@ -55,6 +56,9 @@ class Database:
 
         self.app_engine = engine("nexus_app", settings.db_app_password.get_secret_value())
         self.auth_engine = engine("nexus_auth", settings.db_auth_password.get_secret_value())
+        self.import_slots = BoundedSemaphore(settings.concurrent_imports)
+        self.training_slots = BoundedSemaphore(settings.concurrent_trainings)
+        self.generation_slots = BoundedSemaphore(settings.concurrent_generations)
 
     @contextmanager
     def tenant(self, organization_id: UUID, user_id: UUID | None = None) -> Iterator[Session]:

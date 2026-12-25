@@ -79,6 +79,24 @@ def empty_database(superuser: Engine) -> None:
 
 
 @pytest.fixture
+def app_role(local: LocalDatabase):
+    """One connection only, so that every transaction reuses it, as a pool would."""
+    engine = create_engine(
+        database_url(
+            local.db_host,
+            local.db_port,
+            TEST_DATABASE,
+            "nexus_app",
+            local.db_app_password.get_secret_value(),
+        ),
+        pool_size=1,
+        max_overflow=0,
+    )
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
 def make_client(monkeypatch: pytest.MonkeyPatch, local: LocalDatabase) -> Iterator[MakeClient]:
     """Build an app from explicit settings, ignoring NEXUS_ variables."""
     for name in Settings.model_fields:
@@ -101,6 +119,7 @@ def make_client(monkeypatch: pytest.MonkeyPatch, local: LocalDatabase) -> Iterat
     yield make
     for app in apps:
         app.state.database.dispose()
+        app.state.models.close()
 
 
 @pytest.fixture

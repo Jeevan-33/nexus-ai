@@ -22,6 +22,7 @@ EXTRA_FIELDS = (
     "user_id",
     "organization_id",
     "failed_checks",
+    "removed",
 )
 
 logger = logging.getLogger(LOGGER_NAME)

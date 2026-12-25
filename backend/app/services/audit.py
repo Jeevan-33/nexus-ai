@@ -21,6 +21,15 @@ ALLOWED_DETAILS: dict[str, frozenset[str]] = {
     "member.removed": frozenset({"role"}),
     "supplier.created": frozenset(),
     "supplier.updated": frozenset({"fields"}),
+    "dataset.imported": frozenset({"kind"}),
+    "dataset.rejected": frozenset({"kind"}),
+    "dataset.replaced": frozenset({"kind"}),
+    "dataset.deleted": frozenset({"kind"}),
+    "model.trained": frozenset({"task"}),
+    "document.uploaded": frozenset({"min_role"}),
+    "document.access_changed": frozenset({"old_role", "new_role"}),
+    "document.deleted": frozenset(),
+    "report.exported": frozenset({"report", "format"}),
 }
 # The network address is kept only for account and access changes
 ACTIONS_WITH_IP = ("organization.registered", "auth.", "member.", "session.")

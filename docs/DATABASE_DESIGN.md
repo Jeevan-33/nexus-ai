@@ -214,6 +214,10 @@ erDiagram
 
 ## Forecasting, documents, agents and monitoring
 
+**Built in Phase 7:** `documents` (with `min_role`; the file itself is not kept), `document_chunks` (text and vector), `conversations` and `messages`, all under Row-Level Security. Conversation policies require the organization and the user. Expired conversations are removed by `purge_expired_conversations()`, the one `SECURITY DEFINER` function, so no `nexus_maintenance` role was needed for this.
+
+**Built in Phase 6:** one table, `ml_models` (version, method, data period and fingerprint, scores, saved model), under Row-Level Security. `nexus_app` may read and insert, and update only the saved model, to empty old ones. Predictions are computed when asked, so `forecast_runs`, `forecast_points` and `reorder_suggestions` below are not built.
+
 ```mermaid
 erDiagram
     FORECAST_RUNS ||--o{ FORECAST_POINTS : produces
@@ -352,6 +356,7 @@ R = read, I = insert, U = update, D = delete. "Current" means the organization i
 | `sessions`, `refresh_tokens`, `mfa_methods`, `recovery_codes`, `login_challenges`, `login_attempts` | **No** | R/I/U/D | - | - | D expired | No organization. Protected by grants instead |
 | `security_events` | **No** | R/I | I | I | D expired | Often has no organization |
 | `audit_logs` | Yes | I | R/I current | I current | D expired, all organizations | Append only, and must be purged after an organization is gone |
+| `ml_models` | Yes | - | R/I current, U saved model only | - | D | An experiment record is not rewritten |
 | `jobs` | Yes | - | R/I current | R all, U status columns, I current | D old | The worker must find work before it knows the organization |
 | Checkpoint tables | Yes | - | R/I/U/D current | - | R/D current | Library tables to which we add the column and policy |
 | `checkpoint_migrations`, `alembic_version` | No | - | - | - | - | Migrator only, no tenant data |

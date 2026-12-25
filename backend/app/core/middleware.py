@@ -62,6 +62,35 @@ class RequestLogMiddleware:
             request_id_var.reset(token)
 
 
+class SecurityHeadersMiddleware:
+    """Tells the browser not to guess types, frame the answers or keep business figures."""
+
+    HEADERS = (
+        ("X-Content-Type-Options", "nosniff"),
+        ("X-Frame-Options", "DENY"),
+        ("Referrer-Policy", "no-referrer"),
+    )
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_protected(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                for name, value in self.HEADERS:
+                    headers.setdefault(name, value)
+                if scope["path"].startswith("/api/"):
+                    headers.setdefault("Cache-Control", "no-store")
+            await send(message)
+
+        await self.app(scope, receive, send_protected)
+
+
 class ErrorBoundaryMiddleware:
     """Turns an unexpected exception into a plain 500 that reveals nothing.
 
@@ -95,19 +124,24 @@ class ErrorBoundaryMiddleware:
 
 
 class BodyLimitMiddleware:
-    """Refuses request bodies over the limit, whether or not their size is declared."""
+    """Refuses request bodies over the limit, whether or not their size is declared.
 
-    def __init__(self, app: ASGIApp, max_bytes: int) -> None:
+    `larger` gives chosen paths (such as file uploads) their own limit.
+    """
+
+    def __init__(self, app: ASGIApp, max_bytes: int, larger: dict[str, int] | None = None) -> None:
         self.app = app
         self.max_bytes = max_bytes
+        self.larger = larger or {}
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
 
+        limit = self.larger.get(scope["path"], self.max_bytes)
         declared = Headers(scope=scope).get("content-length", "")
-        if declared.isdecimal() and int(declared) > self.max_bytes:
+        if declared.isdecimal() and int(declared) > limit:
             await error_response(413, "payload_too_large", TOO_LARGE)(scope, receive, send)
             return
 
@@ -117,7 +151,7 @@ class BodyLimitMiddleware:
             nonlocal received
             message = await receive()
             received += len(message.get("body", b""))
-            if received > self.max_bytes:
+            if received > limit:
                 raise HTTPException(413, TOO_LARGE)
             return message
 

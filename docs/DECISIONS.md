@@ -13,7 +13,7 @@
 | D-05 | Code calculates, LLM explains | Numbers stay correct and testable | LLM-written SQL: flexible, can be wrong or unsafe | Confirmed |
 | D-06 | Agents use a fixed list of tools behind one gateway | Limits what a manipulated model can do | Free code execution: powerful and dangerous | Proposed |
 | D-07 | pgvector inside PostgreSQL | One database, same RLS for vectors | Vector database: scales further, separate access control | Proposed |
-| D-08 | PostgreSQL job table with a worker | Survives restarts, no extra service | BackgroundTasks: jobs lost on restart. Celery + Redis: more parts | Proposed |
+| D-08 | PostgreSQL job table with a worker (postponed in Phase 6: training runs in the request) | Survives restarts, no extra service | BackgroundTasks: jobs lost on restart. Celery + Redis: more parts | Proposed |
 | D-09 | Local Ollama only, cloud features off | Data stays on our infrastructure | Hosted APIs: better quality, data leaves | Proposed |
 | D-10 | Fixed schema with column mapping | Every feature works on every dataset | Dynamic tables: very hard to analyze safely | Proposed |
 | D-11 | Approvals only create internal drafts | No external or financial effect in V1 | Sending real orders: needs much stronger controls | Proposed |

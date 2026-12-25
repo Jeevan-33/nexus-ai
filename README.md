@@ -2,7 +2,7 @@
 
 Autonomous Business Intelligence and Operations Platform.
 
-**Status:** Phase 3 (database and authentication). The API has accounts, sign-in, three roles, organization isolation and an audit log, on PostgreSQL. The web page is still a placeholder, and there are no AI features yet.
+**Status:** ingestion and analytics. The app has accounts, three roles, organization isolation and an audit log on PostgreSQL, CSV and Excel upload with replace and delete, returns, sales and inventory charts, and CSV and Excel exports. There are no AI features yet, and only synthetic data belongs in it.
 
 ## Quick start
 
@@ -30,5 +30,8 @@ Open http://127.0.0.1:5173. Run all checks with `py -3.12 scripts/tasks.py check
 - [Data privacy policy (draft)](docs/DATA_PRIVACY_POLICY.md)
 - [Security test plan](docs/SECURITY_TEST_PLAN.md)
 - [Dataset strategy](docs/DATASET_STRATEGY.md)
+- [Data pipeline and upload guide](docs/DATA_PIPELINE.md)
+- [Machine learning engine](docs/MACHINE_LEARNING.md)
+- [Knowledge assistant](docs/KNOWLEDGE_ASSISTANT.md)
 
 Most security controls are designed, not yet implemented. The [test plan](docs/SECURITY_TEST_PLAN.md) shows which ones have been tested. The repository is private for now and holds no real data.

@@ -64,12 +64,14 @@ Built so far: health, everything marked 2b except the MFA and re-authentication 
 | 4 | `GET /analytics/summary`, `/analytics/sales-trend`, `/analytics/top-products`, `/analytics/inventory` | Viewer | Dashboard data (`?from=&to=`) |
 | 5 | `POST /reports` | Analyst | Create report |
 | 5 | `GET /reports`, `GET /reports/{id}` | Viewer | Read reports |
-| 6 | `POST /forecasts` | Analyst | Start forecast |
-| 6 | `GET /forecasts/{id}`, `GET /forecasts/{id}/reorder-suggestions` | Viewer | Forecast results |
-| 7 | `POST /documents` | Analyst | Upload document |
+| 6 | `POST /ml/models` | Analyst | Train a model |
+| 6 | `GET /ml/models`, `GET /ml/models/{id}` | Viewer | Experiments and versions |
+| 6 | `GET /ml/forecasts/sales`, `/ml/forecasts/demand`, `/ml/inventory-risk`, `/ml/anomalies` | Viewer | Predictions, see [machine learning](MACHINE_LEARNING.md) |
+| 7 | `POST /documents`, `PATCH /documents/{id}`, `POST /documents/{id}/reindex` | Analyst | Add, restrict, reindex |
 | 7 | `GET /documents` | Viewer | List documents |
 | 7 | `DELETE /documents/{id}` | Analyst, Re-auth | Delete document |
-| 7 | `POST /documents/ask` | Viewer | Cited answer |
+| 7 | `POST /assistant/questions`, `GET /assistant/status` | Viewer | Cited answer |
+| 7 | `GET /assistant/conversations`, `GET`, `DELETE /assistant/conversations/{id}` | Viewer, own only | History, see [knowledge assistant](KNOWLEDGE_ASSISTANT.md) |
 | 8 | `POST /conversations`, `POST /conversations/{id}/messages`, `DELETE /conversations/{id}`, `GET /agent-runs/{id}` | Viewer, own only | Agent chat |
 | 8 | `GET /approvals`, `POST /approvals/{id}/approve`, `POST /approvals/{id}/reject` | Analyst | Human approval |
 | 9 | `GET /workflows`, `POST /workflows`, `PATCH /workflows/{id}` | Analyst | Automation |

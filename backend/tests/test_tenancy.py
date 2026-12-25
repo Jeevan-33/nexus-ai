@@ -3,13 +3,11 @@
 from uuid import uuid4
 
 import pytest
-from conftest import TEST_DATABASE, LocalDatabase
 from fastapi.testclient import TestClient
-from helpers import Account, new_email, new_password
-from sqlalchemy import Engine, create_engine, text
+from helpers import Account, new_email, new_password, run_as
+from sqlalchemy import Engine, text
 from sqlalchemy.exc import ProgrammingError
 
-from app.db.database import database_url
 from app.models import Base
 
 SUPPLIER = {"name": "Marker Supplier A", "default_lead_time_days": 7}
@@ -59,34 +57,6 @@ def test_same_supplier_name_is_allowed_in_two_organizations(
 
 
 # --- The database itself, without the application's filters ---
-
-
-@pytest.fixture
-def app_role(local: LocalDatabase):
-    """One connection only, so that every transaction reuses it, as a pool would."""
-    engine = create_engine(
-        database_url(
-            local.db_host,
-            local.db_port,
-            TEST_DATABASE,
-            "nexus_app",
-            local.db_app_password.get_secret_value(),
-        ),
-        pool_size=1,
-        max_overflow=0,
-    )
-    yield engine
-    engine.dispose()
-
-
-def run_as(engine: Engine, organization_id: str | None, statement: str, **values):
-    with engine.begin() as connection:
-        if organization_id:
-            connection.execute(
-                text("SELECT set_config('app.current_org_id', :v, true)"), {"v": organization_id}
-            )
-        result = connection.execute(text(statement), values)
-        return result.fetchall() if result.returns_rows else result.rowcount
 
 
 TENANT_TABLES = ["organizations", "memberships", "suppliers", "audit_logs"]
@@ -186,6 +156,19 @@ EXPECTED = {
         "audit_logs": "SI",
         "security_events": "I",
         "suppliers": "SIu",
+        # Imported data is never edited. It leaves only with its dataset, through the foreign
+        # keys, so there is no direct delete on sales or stock rows
+        "products": "SID",
+        "datasets": "SIuD",
+        "sales_records": "SI",
+        "inventory_snapshots": "SI",
+        "ingestion_errors": "SI",
+        # A training record is never changed. Only an old saved model is emptied
+        "ml_models": "SIu",
+        "documents": "SIuD",
+        "document_chunks": "SIu",
+        "conversations": "SIuD",
+        "messages": "SI",
     },
     "nexus_auth": {
         "users": "SIu",

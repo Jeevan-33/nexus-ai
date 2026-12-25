@@ -1,5 +1,7 @@
 """FastAPI application. Start with: uvicorn app.main:create_app --factory"""
 
+import asyncio
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -7,18 +9,34 @@ from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from app import maintenance
 from app.api import health, v1
+from app.api.v1.prefix import PREFIX
 from app.core.config import Settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
-from app.core.middleware import BodyLimitMiddleware, ErrorBoundaryMiddleware, RequestLogMiddleware
+from app.core.middleware import (
+    BodyLimitMiddleware,
+    ErrorBoundaryMiddleware,
+    RequestLogMiddleware,
+    SecurityHeadersMiddleware,
+)
 from app.db.database import Database
+from app.rag.ollama import Ollama
+
+FORM_OVERHEAD_BYTES = 64 * 1024
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    retention = asyncio.create_task(maintenance.run_daily(app.state.database))
+    if app.state.settings.warm_up_models:
+        # A daemon thread: a slow model load never holds up startup or shutdown
+        threading.Thread(target=app.state.models.warm_up, daemon=True).start()
     yield
+    retention.cancel()
     app.state.database.dispose()
+    app.state.models.close()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -36,10 +54,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     # Connections are opened when first needed, so the app starts without a database
     app.state.database = Database(settings)
+    app.state.models = Ollama(settings)
     register_exception_handlers(app)
 
     # The last one added is the outermost, so a request passes through these bottom to top
-    app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_request_bytes)
+    # A file upload may be larger than other requests, by the size of the form around it
+    size = settings.upload_max_bytes + FORM_OVERHEAD_BYTES
+    uploads = {f"{PREFIX}/datasets": size, f"{PREFIX}/documents": size}
+    app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_request_bytes, larger=uploads)
     app.add_middleware(ErrorBoundaryMiddleware)
     app.add_middleware(
         CORSMiddleware,
@@ -49,6 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         expose_headers=["X-Request-ID"],
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
+    app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(RequestLogMiddleware)
 
     app.include_router(health.router)

@@ -333,22 +333,27 @@ def revoke_session(database: Database, who: Principal, session_id: UUID) -> None
         )
 
 
-def change_password(database: Database, who: Principal, current: str, new: str) -> None:
-    """Also signs out every other device."""
-    check_new_password(new, who.email, field="new_password")
+def confirm_password(database: Database, who: Principal, password: str, field: str) -> None:
+    """Ask again before something that cannot be undone. Guessing is rate limited."""
     attempt = rate_limit.reserve(database, "password", who.email, who.caller)
     with database.auth() as session:
         stored = session.get(User, who.user_id).password_hash
-    if not passwords.verify_password(stored, current):
+    if not passwords.verify_password(stored, password):
         with database.auth() as session:
             audit.security_event(
                 session, "auth.password_check_failed", who.caller, user_id=who.user_id
             )
         raise InvalidInputError(
             "The request is not valid.",
-            [{"field": "body.current_password", "message": "The current password is wrong."}],
+            [{"field": f"body.{field}", "message": "The current password is wrong."}],
         )
     rate_limit.succeeded(database, attempt)
+
+
+def change_password(database: Database, who: Principal, current: str, new: str) -> None:
+    """Also signs out every other device."""
+    check_new_password(new, who.email, field="new_password")
+    confirm_password(database, who, current, "current_password")
     new_hash = passwords.hash_password(new)
     with database.auth() as session:
         set_context(session, organization_id=who.organization_id)

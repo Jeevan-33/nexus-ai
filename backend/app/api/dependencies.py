@@ -12,6 +12,7 @@ from app.core.config import Settings
 from app.core.context import request_id_var
 from app.core.exceptions import AuthenticationError
 from app.db.database import Database
+from app.rag.ollama import Ollama
 from app.security.principal import Caller, Principal
 from app.security.tokens import NOT_AUTHENTICATED
 from app.services import auth
@@ -30,6 +31,11 @@ def get_database(request: Request) -> Database:
     return request.app.state.database
 
 
+def get_models(request: Request) -> Ollama:
+    return request.app.state.models
+
+
+ModelsDep = Annotated[Ollama, Depends(get_models)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 DatabaseDep = Annotated[Database, Depends(get_database)]
 

@@ -136,15 +136,16 @@ sequenceDiagram
 
 In the MVP the import runs inside the request (files are capped at 10 MB). It moves to the worker if measurements show that is too slow. The original file is deleted 7 days after import.
 
-## Flow 2: forecasting (background job)
+## Flow 2: forecasting
 
-1. API checks the role, inserts a `forecast_runs` row and a `jobs` row, then replies `202 Accepted`.
-2. The worker claims the job using `SELECT ... FOR UPDATE SKIP LOCKED`, so two workers never take the same one, and sets the tenant context from the job.
-3. It loads daily sales per product with Pandas, then tests a baseline and XGBoost on the most recent weeks, which the model did not train on.
-4. It keeps whichever is more accurate, and saves predictions and error scores.
-5. The frontend polls the run status and draws the chart.
+1. An analyst asks to train. The API loads daily sales with Pandas, inside the request.
+2. Baselines and regression models are compared on later days they did not train on.
+3. The best one is saved as a new version with every candidate's scores.
+4. Predictions are computed from the saved model and the current sales.
 
-Why test against a baseline: if "same as last week" beats the complex model, the complex model is not worth using. Products with too little history get the baseline and a visible warning.
+Why test against a baseline: if "same as last week" beats the complex model, the complex model is not worth using. Details: [machine learning](MACHINE_LEARNING.md).
+
+A `jobs` table and worker were planned here and are postponed until training is too slow for a request.
 
 ## Flow 3: asking about documents (RAG)
 

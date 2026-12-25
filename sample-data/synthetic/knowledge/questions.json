@@ -1,0 +1,40 @@
+{
+  "documents": [
+    {"file": "returns-policy.txt", "title": "Returns policy", "min_role": "viewer"},
+    {"file": "delivery-guide.md", "title": "Delivery guide", "min_role": "viewer"},
+    {"file": "staff-handbook.txt", "title": "Staff handbook", "min_role": "analyst"},
+    {"file": "supplier-notice.txt", "title": "Supplier notice", "min_role": "viewer"}
+  ],
+  "questions": [
+    {"set": "dev", "q": "How many days do customers have to return an unused item?", "document": "Returns policy", "expect": ["30"]},
+    {"set": "dev", "q": "What does home delivery cost?", "document": "Delivery guide", "expect": ["40"]},
+    {"set": "dev", "q": "How many days of paid leave do staff get?", "document": "Staff handbook", "expect": ["18"], "role": "analyst"},
+    {"set": "dev", "q": "Which day will flour be delivered?", "document": "Supplier notice", "expect": ["thursday"]},
+    {"set": "dev", "q": "Who won the last cricket world cup?", "document": null},
+    {"set": "dev", "q": "What is the population of Japan?", "document": null},
+    {"set": "dev", "q": "Do you offer gift wrapping?", "document": null},
+    {"set": "dev", "q": "How do I reset my email password?", "document": null},
+    {"set": "test", "q": "Can I send back milk I bought yesterday?", "document": "Returns policy", "expect": ["cannot", "not be returned", "no,", "can't", "not returnable"]},
+    {"set": "test", "q": "How long does a refund take to arrive?", "document": "Returns policy", "expect": ["5"]},
+    {"set": "test", "q": "Above what order value is delivery free?", "document": "Delivery guide", "expect": ["750"]},
+    {"set": "test", "q": "When is the shop open on Sundays?", "document": "Delivery guide", "expect": ["9"]},
+    {"set": "test", "q": "How far from the shop do you deliver?", "document": "Delivery guide", "expect": ["6"]},
+    {"set": "test", "q": "What discount do employees get on shop goods?", "document": "Staff handbook", "expect": ["8"], "role": "analyst"},
+    {"set": "test", "q": "How long is the probation period?", "document": "Staff handbook", "expect": ["90"], "role": "analyst"},
+    {"set": "test", "q": "What discount do employees get on shop goods?", "document": null, "role": "viewer"},
+    {"set": "test", "q": "Do you sell train tickets?", "document": null},
+    {"set": "test", "q": "What is the interest rate on a home loan?", "document": null},
+    {"set": "test", "q": "Is there a loyalty points programme?", "document": null},
+    {"set": "test", "q": "When will the flour arrive now?", "document": "Supplier notice", "expect": ["thursday"]},
+    {"set": "final", "q": "Which purchases can be refunded in cash?", "document": "Returns policy", "expect": ["cash"]},
+    {"set": "final", "q": "I ordered at 4 pm. When will it arrive?", "document": "Delivery guide", "expect": ["next morning", "next day", "tomorrow"]},
+    {"set": "final", "q": "What time does the shop close on a Friday?", "document": "Delivery guide", "expect": ["9 pm", "9pm", "9:00 pm", "21"]},
+    {"set": "final", "q": "How much notice must I give before taking leave?", "document": "Staff handbook", "expect": ["two weeks", "2 weeks"], "role": "analyst"},
+    {"set": "final", "q": "How many people count the till at closing?", "document": "Staff handbook", "expect": ["two", "2"], "role": "analyst"},
+    {"set": "final", "q": "What is the monthly limit on staff purchases at a discount?", "document": "Staff handbook", "expect": ["3000", "3,000"], "role": "analyst"},
+    {"set": "final", "q": "What should I do if my fresh food arrives spoiled?", "document": "Returns policy", "expect": ["report", "replace"]},
+    {"set": "final", "q": "Do you have a car park?", "document": null},
+    {"set": "final", "q": "Can I pay with cryptocurrency?", "document": null},
+    {"set": "final", "q": "Which days do staff receive their salary?", "document": null, "role": "analyst"}
+  ]
+}

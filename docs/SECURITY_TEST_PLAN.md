@@ -63,7 +63,7 @@ No other numbered test has been written or run. "Phase" is when each test is fir
 | ST-24 | Restore an encrypted backup into a clean database | Data and policies intact, isolation tests pass | Scripted drill | 11 |
 | ST-25 | Scan dependencies and container images | No unaccepted high or critical findings | CI | 1 onward |
 | ST-26 | Every role, table and operation in the database design's exception table | Only the listed access works | Automated | 2a onward |
-| ST-27 | Worker without context reads business tables, then edits a job's organization or payload | No rows, permission denied | Automated | 6 |
+| ST-27 | Worker without context reads business tables, then edits a job's organization or payload | No rows, permission denied | Automated | When the worker is built |
 | ST-28 | Read, write, resume and delete checkpoints across two organizations, with no context, and on a reused connection | Refused or empty, nothing left after deletion | Automated | 8 |
 | ST-29 | Load a checkpoint containing a disallowed type | Rejected | Automated | 8 |
 | ST-30 | Delete, restore an older backup, start the app | Not ready until replayed, deleted data never served | Automated drill | 11 |
